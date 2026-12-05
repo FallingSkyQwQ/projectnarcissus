@@ -1,12 +1,26 @@
 qt_add_executable(narcissus main.cc qml_types.h translation_manager.cc
   translation_manager.h)
-set_source_files_properties(qml/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+set(qml_files
+  qml/Main.qml
+  qml/style/Theme.qml
+  qml/components/ActionButton.qml
+  qml/components/PageHeading.qml
+  qml/pages/HomePage.qml
+  qml/pages/LibraryPage.qml
+  qml/pages/TaskPage.qml
+  qml/components/SettingsForm.qml
+  qml/pages/SettingsPage.qml
+  qml/pages/FirstRunPage.qml)
+# Keep the existing module resource URLs while organizing source files.
+foreach(qml_file IN LISTS qml_files)
+  get_filename_component(qml_name "${qml_file}" NAME)
+  set_source_files_properties("${qml_file}" PROPERTIES
+    QT_RESOURCE_ALIAS "qml/${qml_name}")
+endforeach()
+set_source_files_properties(qml/style/Theme.qml PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
 qt_add_qml_module(narcissus
   URI Narcissus VERSION 1.0
-  QML_FILES
-    qml/Main.qml qml/Theme.qml qml/ActionButton.qml qml/PageHeading.qml
-    qml/HomePage.qml qml/LibraryPage.qml qml/TaskPage.qml
-    qml/SettingsForm.qml qml/SettingsPage.qml qml/FirstRunPage.qml)
+  QML_FILES ${qml_files})
 target_link_libraries(narcissus PRIVATE narcissus_qt narcissus_warnings
   Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::QuickDialogs2 Qt6::Svg)
 set_target_properties(narcissus PROPERTIES

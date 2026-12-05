@@ -4,7 +4,7 @@
 
 #include <QtQml/qqmlregistration.h>
 
-#include "qt/application_facade.h"
+#include "qt/application/application_facade.h"
 
 namespace narcissus::app {
 

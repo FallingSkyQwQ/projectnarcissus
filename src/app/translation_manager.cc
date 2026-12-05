@@ -6,7 +6,7 @@
 #include <QLocale>
 #include <QQmlApplicationEngine>
 
-#include "qt/settings_controller.h"
+#include "qt/settings/settings_controller.h"
 
 namespace narcissus::app {
 

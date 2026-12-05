@@ -12,8 +12,8 @@
 #include <memory>
 
 #include "app/translation_manager.h"
-#include "qt/application_facade.h"
-#include "qt/shutdown_guard.h"
+#include "qt/application/application_facade.h"
+#include "qt/platform/shutdown_guard.h"
 int main(int argc, char* argv[]) {
   QGuiApplication application(argc, argv);
   narcissus::qt::ProcessShutdownGuard shutdown_guard;

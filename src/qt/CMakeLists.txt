@@ -1,20 +1,21 @@
 add_library(narcissus_qt STATIC
-  atomic_publish.cc atomic_publish.h
-  http_client.cc http_client.h
-  download_service.cc download_service.h
-  safe_archive.cc safe_archive.h
-  java_runtime.cc java_runtime.h
-  shutdown_guard.cc shutdown_guard.h
-  error.cc error.h error_presentation.cc
-  profile_paths.cc profile_paths.h
-  repository.cc repository.h
-  local_logger.cc local_logger.h
-  task_coordinator.cc task_coordinator.h
-  settings_store.cc settings_store.h
-  settings_controller.cc settings_controller.h
-  instance_model.cc instance_model.h
-  task_model.cc task_model.h
-  application_facade.cc application_facade.h)
+  application/application_facade.cc application/application_facade.h
+  settings/settings_controller.cc settings/settings_controller.h
+  settings/settings_store.cc settings/settings_store.h
+  storage/repository.cc storage/repository.h
+  storage/profile_paths.cc storage/profile_paths.h
+  storage/atomic_publish.cc storage/atomic_publish.h
+  tasks/task_coordinator.cc tasks/task_coordinator.h
+  tasks/task_model.cc tasks/task_model.h
+  instances/instance_model.cc instances/instance_model.h
+  network/http_client.cc network/http_client.h
+  network/download_service.cc network/download_service.h
+  archive/safe_archive.cc archive/safe_archive.h
+  java/java_runtime.cc java/java_runtime.h
+  diagnostics/error.cc diagnostics/error.h
+  diagnostics/error_presentation.cc
+  diagnostics/local_logger.cc diagnostics/local_logger.h
+  platform/shutdown_guard.cc platform/shutdown_guard.h)
 target_include_directories(narcissus_qt PUBLIC ${PROJECT_SOURCE_DIR}/src)
 target_link_libraries(narcissus_qt PUBLIC narcissus_domain Qt6::Core Qt6::Sql Qt6::Concurrent Qt6::Network archive_static
   PRIVATE narcissus_warnings zlibstatic)
