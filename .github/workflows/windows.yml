@@ -17,6 +17,7 @@ jobs:
         uses: jurplel/install-qt-action@v4
         with:
           version: '6.12.1'
+          aqtsource: 'git+https://github.com/miurahr/aqtinstall.git@4c759852b1108cc801d8e24979136b895b5155d4'
           arch: win64_mingw
           tools: tools_mingw1510,qt.tools.win64_mingw1510
           cache: true
@@ -35,12 +36,12 @@ jobs:
       - name: Stage runtime
         run: cmake --install build/debug --prefix build/staged
       - name: Upload build and test artifacts
-        if: always()
+        if: ${{ always() && hashFiles('build/staged/**', 'build/debug/tests/*-results.xml') != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: narcissus-windows-stage1
+          name: narcissus-windows-stage2
           path: |
             build/staged/
             build/debug/Testing/Temporary/
-            build/debug/tests/core-results.xml
-          if-no-files-found: error
+            build/debug/tests/*-results.xml
+          if-no-files-found: warn
