@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: GPL-3.0-only
+#ifndef NARCISSUS_APP_QML_TYPES_H_
+#define NARCISSUS_APP_QML_TYPES_H_
+
+#include <QtQml/qqmlregistration.h>
+
+#include "qt/application_facade.h"
+
+namespace narcissus::app {
+
+struct ApplicationFacadeForeign {
+  Q_GADGET
+  QML_FOREIGN(narcissus::qt::ApplicationFacade)
+  QML_NAMED_ELEMENT(ApplicationFacade)
+  QML_UNCREATABLE("Owned by the application")
+};
+struct SettingsControllerForeign {
+  Q_GADGET
+  QML_FOREIGN(narcissus::qt::SettingsController)
+  QML_NAMED_ELEMENT(SettingsController)
+  QML_UNCREATABLE("Owned by the application")
+};
+struct InstanceModelForeign {
+  Q_GADGET
+  QML_FOREIGN(narcissus::qt::InstanceModel)
+  QML_NAMED_ELEMENT(InstanceModel)
+  QML_UNCREATABLE("Owned by the application")
+};
+struct TaskModelForeign {
+  Q_GADGET
+  QML_FOREIGN(narcissus::qt::TaskModel)
+  QML_NAMED_ELEMENT(TaskModel)
+  QML_UNCREATABLE("Owned by the application")
+};
+
+}  // namespace narcissus::app
+
+#endif  // NARCISSUS_APP_QML_TYPES_H_
