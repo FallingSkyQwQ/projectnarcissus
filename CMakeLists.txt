@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(narcissus VERSION 0.1.0 LANGUAGES CXX)
+project(narcissus VERSION 0.1.0 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
@@ -16,8 +16,9 @@ endif()
 add_subdirectory(src/domain)
 
 if(NARCISSUS_BUILD_APP OR BUILD_TESTING)
-  find_package(Qt6 6.12.1 EXACT REQUIRED COMPONENTS Core Sql Concurrent)
+  find_package(Qt6 6.12.1 EXACT REQUIRED COMPONENTS Core Sql Concurrent Network)
   set(CMAKE_AUTOMOC ON)
+  include(cmake/Dependencies.cmake)
   add_subdirectory(src/qt)
 endif()
 if(NARCISSUS_BUILD_APP)

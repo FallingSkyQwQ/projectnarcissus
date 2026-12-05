@@ -116,7 +116,11 @@ ApplicationWindow {
                 onCancelTask: id => window.app.cancelTask(id)
                 onRetryPersistence: id => window.app.retryTaskPersistence(id)
             }
-            SettingsPage { settings: window.app.settings }
+            SettingsPage {
+                settings: window.app.settings
+                java: window.app.java
+                storageReady: window.app.ready
+            }
         }
     }
     Dialog {

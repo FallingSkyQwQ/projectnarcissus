@@ -28,7 +28,9 @@ bool IsSafeAbsolutePath(const QString& path) {
     if (part == ".." || part == ".") return false;
 #ifdef Q_OS_WIN
     static const QRegularExpression reserved(
-        "^(CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\\.|$)",
+        "^(CON|CONIN[$]|CONOUT[$]|CLOCK[$]|PRN|AUX|NUL|COM[1-9¹²³]|LPT[1-9¹²³])"
+        "(?:"
+        "\\.|$)",
         QRegularExpression::CaseInsensitiveOption);
     if (part.endsWith(' ') || part.endsWith('.') ||
         reserved.match(part).hasMatch())

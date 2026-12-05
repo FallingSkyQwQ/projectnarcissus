@@ -33,3 +33,16 @@ if(TARGET narcissus)
   set_tests_properties(qml_smoke PROPERTIES TIMEOUT 15
     ENVIRONMENT "QT_QPA_PLATFORM=offscreen;QT_QUICK_BACKEND=software")
 endif()
+
+add_executable(narcissus_stage3_tests stage3_tests.cc)
+target_link_libraries(narcissus_stage3_tests PRIVATE narcissus_qt Qt6::Test narcissus_warnings)
+set_target_properties(narcissus_stage3_tests PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+target_compile_definitions(narcissus_stage3_tests PRIVATE NARCISSUS_LIVE_ROOT="${PROJECT_SOURCE_DIR}/build/.local")
+add_test(NAME stage3 COMMAND narcissus_stage3_tests
+  -o "${CMAKE_CURRENT_BINARY_DIR}/stage3-results.xml,junitxml" -o -,txt)
+set_tests_properties(stage3 PROPERTIES TIMEOUT 180)
+option(NARCISSUS_LIVE_TESTS "Enable opt-in official network and fresh JRE install test" OFF)
+if(NARCISSUS_LIVE_TESTS)
+  add_test(NAME stage3_live COMMAND narcissus_stage3_tests --live-test)
+  set_tests_properties(stage3_live PROPERTIES TIMEOUT 1200 LABELS "live;network")
+endif()

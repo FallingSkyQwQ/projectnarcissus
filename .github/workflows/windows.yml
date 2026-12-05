@@ -27,6 +27,7 @@ jobs:
           cmake --preset debug
           -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
           -DCMAKE_CXX_COMPILER=g++
+          -DCMAKE_C_COMPILER=gcc
       - name: Build
         run: cmake --build --preset debug --parallel 2
       - name: Check QML

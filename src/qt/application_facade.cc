@@ -26,7 +26,8 @@ ApplicationFacade::ApplicationFacade(ProfilePaths paths, QObject* parent)
       tasks_(this),
       logger_(paths_.logs),
       repository_(paths_.database, this),
-      coordinator_(&repository_, this) {
+      coordinator_(&repository_, this),
+      java_(&coordinator_, paths_.root, this) {
   connect(
       &repository_, &AsyncRepository::loaded, this,
       [this](RepositorySnapshot snapshot) {
@@ -115,6 +116,7 @@ void ApplicationFacade::SetError(domain::Error error) {
 SettingsController* ApplicationFacade::settings() { return &settings_; }
 InstanceModel* ApplicationFacade::instances() { return &instances_; }
 TaskModel* ApplicationFacade::tasks() { return &tasks_; }
+JavaService* ApplicationFacade::java() { return &java_; }
 AsyncRepository* ApplicationFacade::repository() { return &repository_; }
 TaskCoordinator* ApplicationFacade::coordinator() { return &coordinator_; }
 LocalLogger* ApplicationFacade::logger() { return &logger_; }

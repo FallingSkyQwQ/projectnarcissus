@@ -5,6 +5,7 @@
 #include <QVariantMap>
 
 #include "qt/instance_model.h"
+#include "qt/java_runtime.h"
 #include "qt/local_logger.h"
 #include "qt/profile_paths.h"
 #include "qt/settings_controller.h"
@@ -16,6 +17,7 @@ class ApplicationFacade : public QObject {
   Q_PROPERTY(narcissus::qt::SettingsController* settings READ settings CONSTANT)
   Q_PROPERTY(narcissus::qt::InstanceModel* instances READ instances CONSTANT)
   Q_PROPERTY(narcissus::qt::TaskModel* tasks READ tasks CONSTANT)
+  Q_PROPERTY(narcissus::qt::JavaService* java READ java CONSTANT)
   Q_PROPERTY(bool loading READ loading NOTIFY storageStateChanged)
   Q_PROPERTY(bool ready READ ready NOTIFY storageStateChanged)
   Q_PROPERTY(QString error READ error NOTIFY storageStateChanged)
@@ -29,6 +31,7 @@ class ApplicationFacade : public QObject {
   SettingsController* settings();
   InstanceModel* instances();
   TaskModel* tasks();
+  JavaService* java();
   AsyncRepository* repository();
   TaskCoordinator* coordinator();
   LocalLogger* logger();
@@ -54,6 +57,7 @@ class ApplicationFacade : public QObject {
   LocalLogger logger_;
   AsyncRepository repository_;
   TaskCoordinator coordinator_;
+  JavaService java_;
   domain::Error error_;
   bool initialization_started_ = false;
   bool loading_ = true;

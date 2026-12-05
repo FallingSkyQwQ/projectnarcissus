@@ -26,6 +26,18 @@ struct InstanceModelForeign {
   QML_NAMED_ELEMENT(InstanceModel)
   QML_UNCREATABLE("Owned by the application")
 };
+struct JavaServiceForeign {
+  Q_GADGET
+  QML_FOREIGN(narcissus::qt::JavaService)
+  QML_NAMED_ELEMENT(JavaService)
+  QML_UNCREATABLE("Owned by the application")
+};
+struct JavaModelForeign {
+  Q_GADGET
+  QML_FOREIGN(narcissus::qt::JavaModel)
+  QML_NAMED_ELEMENT(JavaModel)
+  QML_UNCREATABLE("Owned by the application")
+};
 struct TaskModelForeign {
   Q_GADGET
   QML_FOREIGN(narcissus::qt::TaskModel)
