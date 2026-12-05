@@ -1,0 +1,27 @@
+# narcissus
+
+[English](README.md)
+
+使用 C++ 与 Qt Quick 构建的原生 Minecraft Java 启动器。开放的布局、整齐的排版和简洁的操作，让界面围绕你的游戏空间展开。
+
+## 功能
+
+- 首页、实例库、任务与设置，统一的原生界面。
+- 浅色、深色主题，也可跟随系统外观。
+- 中文与英文即时切换，无需重启。
+- 自选游戏目录，偏好设置保存在本地。
+- 首次设置中明确选择声音偏好。
+- 内置 IconMCP SVG 图标。
+
+## 构建
+
+```powershell
+$env:PATH = 'C:/Qt/Tools/CMake_64/bin;C:/Qt/Tools/mingw1510_64/bin;C:/Qt/Tools/Ninja;C:/Qt/6.12.1/mingw_64/bin;' + $env:PATH
+cmake --preset debug -DCMAKE_PREFIX_PATH=C:/Qt/6.12.1/mingw_64 -DCMAKE_CXX_COMPILER=C:/Qt/Tools/mingw1510_64/bin/g++.exe
+cmake --build --preset debug --parallel 4
+./build/debug/bin/narcissus.exe
+```
+
+## 许可
+
+GNU GPL v3.0 only；见 `LICENSE`，第三方许可声明见 `THIRD_PARTY_NOTICES`。

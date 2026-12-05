@@ -24,7 +24,8 @@ AGENTS.md
 **/AGENTS.md
 *.md
 *.markdown
-!README.md
+!/README.md
+!/README_zh.md
 !LICENSE.md
 !**/LICENSE.md
 !**/NOTICE.md
