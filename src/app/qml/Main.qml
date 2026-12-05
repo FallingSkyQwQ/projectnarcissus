@@ -88,6 +88,13 @@ ApplicationWindow {
                 onClicked: resetDialog.open()
             }
         }
+        Label {
+            visible: window.app.loading || window.app.error.length > 0
+            text: window.app.loading ? qsTr("Loading") : window.app.error
+            color: window.app.error.length > 0 ? Theme.error : Theme.secondary
+            wrapMode: Text.WordWrap
+            Layout.fillWidth: true
+        }
         FirstRunPage {
             Layout.fillWidth: true
             Layout.fillHeight: true
@@ -104,7 +111,11 @@ ApplicationWindow {
                 onOpenLibrary: window.currentPage = 1
             }
             LibraryPage { instances: window.app.instances }
-            TaskPage { tasks: window.app.tasks }
+            TaskPage {
+                tasks: window.app.tasks
+                onCancelTask: id => window.app.cancelTask(id)
+                onRetryPersistence: id => window.app.retryTaskPersistence(id)
+            }
             SettingsPage { settings: window.app.settings }
         }
     }

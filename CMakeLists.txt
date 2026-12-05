@@ -16,7 +16,7 @@ endif()
 add_subdirectory(src/domain)
 
 if(NARCISSUS_BUILD_APP OR BUILD_TESTING)
-  find_package(Qt6 6.12.1 EXACT REQUIRED COMPONENTS Core)
+  find_package(Qt6 6.12.1 EXACT REQUIRED COMPONENTS Core Sql Concurrent)
   set(CMAKE_AUTOMOC ON)
   add_subdirectory(src/qt)
 endif()

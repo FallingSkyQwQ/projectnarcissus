@@ -11,6 +11,8 @@
 #include <QSaveFile>
 #include <utility>
 
+#include "qt/profile_paths.h"
+
 namespace narcissus::qt {
 namespace {
 constexpr int kSchemaVersion = 1;
@@ -26,6 +28,10 @@ SettingsStore::SettingsStore(QString file_path)
 
 SettingsLoadResult SettingsStore::Load(const domain::Settings& defaults) const {
   SettingsLoadResult result{defaults};
+  if (!IsSafeStoragePath(file_path_)) {
+    result.error = SettingsError::kRead;
+    return result;
+  }
   QFile file(file_path_);
   if (!QFileInfo::exists(file_path_)) return result;
   if (!file.open(QIODevice::ReadOnly)) {
@@ -82,6 +88,11 @@ SettingsUpdateResult SettingsStore::Transact(
     const domain::Settings& defaults,
     const std::function<bool(domain::Settings&)>& update, bool reset) const {
   SettingsUpdateResult result{defaults};
+  if (!IsSafeStoragePath(file_path_) ||
+      !IsSafeStoragePath(file_path_ + ".lock")) {
+    result.error = SettingsError::kWrite;
+    return result;
+  }
   if (!QDir().mkpath(QFileInfo(file_path_).absolutePath())) {
     result.error = SettingsError::kWrite;
     return result;
@@ -114,6 +125,7 @@ SettingsUpdateResult SettingsStore::Transact(
 }
 
 bool SettingsStore::Save(const domain::Settings& settings) const {
+  if (!IsSafeStoragePath(file_path_)) return false;
   const QString directory = ToQString(settings.game_directory);
   if (directory.isEmpty() || !QDir::isAbsolutePath(directory) ||
       directory.contains(QChar::Null) ||
