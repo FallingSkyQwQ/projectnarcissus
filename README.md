@@ -12,6 +12,9 @@ A native Minecraft Java launcher built with C++ and Qt Quick. An uncluttered int
 - Your choice of game directory, with preferences saved locally.
 - First-run setup with an explicit sound preference.
 - Bundled SVG icons from IconMCP.
+- Local task history with measured progress, cancellation, and interrupted-session recovery.
+- Portable profiles with `--portable`, or an explicit local profile with `--data-dir`.
+- Local diagnostic logs with credential redaction and bounded rotation.
 
 ## Build
 
