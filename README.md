@@ -15,6 +15,9 @@ A native Minecraft Java launcher built with C++ and Qt Quick. An uncluttered int
 - Local task history with measured progress, cancellation, and interrupted-session recovery.
 - Portable profiles with `--portable`, or an explicit local profile with `--data-dir`.
 - Local diagnostic logs with credential redaction and bounded rotation.
+- Find and select installed Java runtimes, or install verified Temurin JREs locally without changing system Java.
+- Resumable, checksum-verified runtime downloads with cancellation and actual source details.
+- Safe ZIP and tar/gzip extraction with bounded limits and atomic publication.
 
 ## Build
 
