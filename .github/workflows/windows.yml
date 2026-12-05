@@ -1,0 +1,46 @@
+name: Windows
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Qt and matching MinGW
+        uses: jurplel/install-qt-action@v4
+        with:
+          version: '6.12.1'
+          arch: win64_mingw
+          tools: tools_mingw1510,qt.tools.win64_mingw1510
+          cache: true
+      - name: Configure
+        shell: pwsh
+        run: >-
+          cmake --preset debug
+          -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
+          -DCMAKE_CXX_COMPILER=g++
+      - name: Build
+        run: cmake --build --preset debug --parallel 2
+      - name: Check QML
+        run: cmake --build --preset debug --target narcissus_qmllint_strict
+      - name: Test
+        run: ctest --preset debug
+      - name: Stage runtime
+        run: cmake --install build/debug --prefix build/staged
+      - name: Upload build and test artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: narcissus-windows-stage1
+          path: |
+            build/staged/
+            build/debug/Testing/Temporary/
+            build/debug/tests/core-results.xml
+          if-no-files-found: error
