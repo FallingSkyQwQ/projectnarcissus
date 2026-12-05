@@ -5,17 +5,31 @@
 #include <QJsonObject>
 #include <QRegularExpression>
 #include <QUrl>
+#include <utility>
 
 namespace narcissus::qt {
-namespace {
-bool SecretKey(QString key) {
+QString NormalizeCredentialKey(QString key) {
+  if (key.size() > 65536) return "secret";
+  for (int i = 0; i < 3 && key.contains('%'); ++i)
+    key = QUrl::fromPercentEncoding(key.toUtf8());
   key = key.toLower();
   key.remove(QRegularExpression("[^a-z0-9]"));
+  return key;
+}
+bool CredentialKey(QString key) {
+  key = NormalizeCredentialKey(std::move(key));
   return key.contains("token") || key.contains("password") ||
          key.contains("passwd") || key.contains("secret") ||
          key.contains("session") || key == "authorization" ||
-         key.contains("cookie");
+         key.contains("cookie") || key.contains("apikey");
 }
+QString SanitizedUrl(const QUrl& url) {
+  QUrl clean(url.toString(QUrl::RemoveUserInfo | QUrl::RemoveQuery |
+                          QUrl::RemoveFragment));
+  clean.setPath(RedactText(clean.path()));
+  return clean.toString();
+}
+namespace {
 QJsonValue Sanitize(const QJsonValue& value, int depth, int& budget) {
   if (--budget < 0 || depth > 8) return QString("[redacted: depth]");
   if (value.isObject()) {
@@ -25,7 +39,7 @@ QJsonValue Sanitize(const QJsonValue& value, int depth, int& budget) {
     for (auto it = object.begin(); it != object.end(); ++it) {
       if (++count > 32) break;
       const QString key = RedactText(it.key()).left(128);
-      output.insert(key, SecretKey(it.key())
+      output.insert(key, CredentialKey(it.key())
                              ? QJsonValue("[redacted]")
                              : Sanitize(it.value(), depth + 1, budget));
     }
@@ -75,7 +89,7 @@ QString RedactText(QString text) {
             ? match.captured(1)
             : (!match.captured(2).isEmpty() ? match.captured(2)
                                             : match.captured(3));
-    if (!SecretKey(key)) continue;
+    if (!CredentialKey(key)) continue;
     text = text.left(match.capturedEnd()) + "[redacted]";
     break;
   }
@@ -102,7 +116,7 @@ domain::Error SafeError(domain::Error error) {
     if (context.size() == 32) break;
     context.emplace(
         RedactText(QString::fromStdString(key)).left(128).toStdString(),
-        SecretKey(QString::fromStdString(key))
+        CredentialKey(QString::fromStdString(key))
             ? "[redacted]"
             : RedactText(QString::fromStdString(value)).toStdString());
   }

@@ -5,10 +5,15 @@
 #include <QJsonValue>
 #include <QMetaType>
 #include <QString>
+#include <QUrl>
 
 #include "domain/error.h"
 
 namespace narcissus::qt {
+// One normalized policy for structured/text redaction and public requests.
+QString NormalizeCredentialKey(QString key);
+bool CredentialKey(QString key);
+QString SanitizedUrl(const QUrl& url);
 QString PresentError(const domain::Error& error);
 QString RedactText(QString text);
 QJsonValue RedactJson(const QJsonValue& value);
