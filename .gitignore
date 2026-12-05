@@ -1,0 +1,40 @@
+# Build outputs and editor state
+/build*/
+/out/
+/.cache/
+CMakeUserPresets.json
+compile_commands.json
+*.user
+*.user.*
+.vs/
+.idea/
+.vscode/
+# Local-only work and user data
+.local/
+docs/
+/user-data/
+/games/
+/logs/
+*.log
+*.sqlite
+*.sqlite-*
+settings.json
+# Working documents stay local; licenses are exceptions.
+AGENTS.md
+**/AGENTS.md
+*.md
+*.markdown
+!README.md
+!LICENSE.md
+!**/LICENSE.md
+!**/NOTICE.md
+!**/THIRD_PARTY_NOTICES.md
+# Binary and audio intermediates
+*.exe
+*.dll
+*.obj
+*.o
+*.a
+*.pdb
+*.wav
+*.flac
