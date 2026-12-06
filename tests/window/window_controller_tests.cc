@@ -17,6 +17,7 @@
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QRawFont>
+#include <QScopeGuard>
 #include <QScreen>
 #include <QSignalSpy>
 #include <QSizeF>
@@ -25,6 +26,7 @@
 #include <QTemporaryDir>
 #include <QTest>
 #include <QThread>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <memory>
@@ -656,35 +658,144 @@ void WindowControllerTests::ResponsiveNavigation() {
     return viewport.adjusted(-0.5, -0.5, 0.5, 0.5).contains(rect) &&
            QRect(QPoint(), main_->window->size()).contains(main_->Center(name));
   };
+  auto* navigation = main_->Item("pageNavigation");
+  QVERIFY(navigation);
+  QStringList expected;
+  int frames = 0, immediate_incoherent = 0, immediate_overlap = 0;
+  int settled_checks = 0;
+  const auto frame_connection =
+      connect(main_->window, &QQuickWindow::frameSwapped, main_->window,
+              [&] { ++frames; });
+  const auto disconnect_frames =
+      qScopeGuard([&] { disconnect(frame_connection); });
+  const auto rectangles = [&] {
+    std::array<QRectF, 4> out;
+    for (int i = 0; i < 4; ++i) {
+      auto* item = main_->Item(names[i]);
+      if (item) out[i] = item->mapRectToScene(item->boundingRect());
+    }
+    return out;
+  };
+  const auto overlaps = [&](const std::array<QRectF, 4>& rects) {
+    for (int first = 0; first < 4; ++first)
+      for (int second = first + 1; second < 4; ++second)
+        if (rects[first].intersects(rects[second])) return true;
+    return false;
+  };
+  const auto coherent = [&] {
+    if (expected.size() != 4) return false;
+    const int page = main_->window->property("currentPage").toInt();
+    for (int i = 0; i < 4; ++i) {
+      auto* item = main_->Item(names[i]);
+      if (!inside(names[i]) ||
+          item->property("text").toString() != expected[i] ||
+          item->property("checked").toBool() != (page == i) ||
+          item->width() + 0.5 < item->implicitWidth())
+        return false;
+    }
+    const auto rects = rectangles();
+    if (overlaps(rects)) return false;
+    // Whole-grid mode and geometry, not four individually inside buttons
+    // sampled across different pending layout/polish generations.
+    const auto viewport = navigation->property("viewportWidth").toReal();
+    const int columns =
+        viewport >= navigation->property("singleRowMinimumWidth").toReal() ? 5
+        : viewport >= navigation->property("twoColumnMinimumWidth").toReal()
+            ? 2
+            : 1;
+    if (navigation->property("columns").toInt() != columns) return false;
+    for (int i = 1; i < 4; ++i) {
+      const int row = columns == 5 ? 0 : i / columns;
+      const int column = columns == 5 ? i : i % columns;
+      if (row == 0 && std::abs(rects[i].top() - rects[0].top()) >= 0.5)
+        return false;
+      if (columns == 1 && std::abs(rects[i].left() - rects[0].left()) >= 0.5)
+        return false;
+      if (columns == 2 &&
+          std::abs(rects[i].left() - rects[column].left()) >= 0.5)
+        return false;
+      if (row > 0 && rects[i].top() < rects[i - columns].bottom() + 7.5)
+        return false;
+      if (column > 0 && rects[i].left() < rects[i - 1].right() + 7.5)
+        return false;
+    }
+    return true;
+  };
+  const auto settle_navigation = [&](const char* phase) {
+    if (!coherent()) ++immediate_incoherent;
+    if (overlaps(rectangles())) {
+      ++immediate_overlap;
+      const auto rects = rectangles();
+      qInfo() << "navigation-preframe-overlap" << phase << size
+              << settings->language() << main_->window->property("currentPage")
+              << navigation->property("columns") << rects[0] << rects[1]
+              << rects[2] << rects[3];
+    }
+    // Two actual rendered frames with the SAME coherent group geometry. No
+    // blind sleep, manual ensurePolished, enlarged fixtures or skipped clicks.
+    // Persistent bad layout fails within the existing 1000ms predicate bound.
+    int last_frame = frames;
+    bool have_previous = false;
+    std::array<QRectF, 4> previous;
+    main_->window->update();
+    const bool settled = QTest::qWaitFor(
+        [&] {
+          if (frames == last_frame) return false;
+          last_frame = frames;
+          const auto rects = rectangles();
+          if (coherent()) {
+            if (have_previous && rects == previous) return true;
+            previous = rects;
+            have_previous = true;
+          } else
+            have_previous = false;
+          main_->window->update();
+          return false;
+        },
+        1000);
+    if (settled)
+      ++settled_checks;
+    else {
+      const auto rects = rectangles();
+      qInfo() << "Navigation did not settle" << size << language
+              << navigation->property("columns") << frames << rects[0]
+              << rects[1] << rects[2] << rects[3];
+    }
+    return settled;
+  };
   // Explicitly exercise both translation catalogs in this same-sized window,
   // in both switching directions across the data rows, independent of locale.
   for (const auto& current_language :
        {language, language == "en" ? QString("zh_CN") : QString("en")}) {
     settings->setLanguage(current_language);
-    const QStringList expected =
-        current_language == "en"
-            ? QStringList{"Home", "Library", "Tasks", "Settings"}
-            : QStringList{QString::fromUtf8("首页"),
-                          QString::fromUtf8("实例库"),
-                          QString::fromUtf8("任务"), QString::fromUtf8("设置")};
+    expected = current_language == "en"
+                   ? QStringList{"Home", "Library", "Tasks", "Settings"}
+                   : QStringList{
+                         QString::fromUtf8("首页"), QString::fromUtf8("实例库"),
+                         QString::fromUtf8("任务"), QString::fromUtf8("设置")};
     for (int page = 0; page < 4; ++page) {
       QVERIFY(main_->Item(names[page]));
       QTRY_COMPARE(main_->Item(names[page])->property("text").toString(),
                    expected[page]);
       QTRY_VERIFY_WITH_TIMEOUT(inside(names[page]), 1000);
     }
+    QVERIFY(settle_navigation("after-language"));
     // Settings first, then a full cycle: every click must change the page, not
     // accidentally pass by checking the initial Home page's unchanged index.
     for (int page : {3, 0, 1, 2, 3, 0}) {
       QVERIFY(main_->window->property("currentPage").toInt() != page);
-      QTRY_VERIFY_WITH_TIMEOUT(inside(names[page]), 1000);
+      QVERIFY(settle_navigation("before-click"));
+      QVERIFY(coherent());
       QTest::mouseClick(main_->window, Qt::LeftButton, Qt::NoModifier,
                         main_->Center(names[page]));
       QTRY_COMPARE(main_->window->property("currentPage").toInt(), page);
       QTRY_VERIFY(main_->Item(names[page])->property("checked").toBool());
+      QVERIFY(settle_navigation("after-click"));
+      QVERIFY(coherent());
       for (const char* name : names)
         QTRY_VERIFY_WITH_TIMEOUT(inside(name), 1000);
     }
+    QVERIFY(settle_navigation("final-assert"));
     for (int first = 0; first < 4; ++first)
       for (int second = first + 1; second < 4; ++second) {
         const auto one =
@@ -715,7 +826,22 @@ void WindowControllerTests::ResponsiveNavigation() {
                        (scroll->property("availableWidth").toReal() - margin)) <
               1.0);
     }
+    if (size.width() == 240 || size.width() == 600 || size.width() == 1120) {
+      const QString path =
+          QString("%1/navigation-%2x%3-%4-dpi%5.png")
+              .arg(QString::fromUtf8(NARCISSUS_WINDOW_REPORT_ROOT))
+              .arg(size.width())
+              .arg(size.height())
+              .arg(current_language)
+              .arg(main_->window->devicePixelRatio());
+      QVERIFY(main_->window->grabWindow().save(path));
+    }
   }
+  qInfo(
+      "navigation-frame-settle: %dx%d %s immediateIncoherent=%d "
+      "immediateOverlap=%d settledChecks=%d renderedFrames=%d",
+      size.width(), size.height(), qPrintable(language), immediate_incoherent,
+      immediate_overlap, settled_checks, frames);
 }
 void WindowControllerTests::ButtonActionsAndKeyboardFocus() {
   QSignalSpy states(main_->window, &QWindow::windowStateChanged);
