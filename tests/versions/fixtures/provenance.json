@@ -1,0 +1,52 @@
+{
+  "1.12.2": {
+    "source_sha1": "832d95b9f40699d4961394dcf6cf549e65f15dc5",
+    "fixture_sha1": "7cebfefa23b9aef0bb09000ddb94c307be3ed097",
+    "java_major": 8
+  },
+  "1.16.5": {
+    "source_sha1": "fba9f7833e858a1257d810d21a3a9e3c967f9077",
+    "fixture_sha1": "2710f3a5046148e828a07dd4ea64042dbca17ed5",
+    "java_major": 8
+  },
+  "1.20.1": {
+    "source_sha1": "1da946f192ba586dbbd2b60f1283493caa532a42",
+    "fixture_sha1": "5e721c7bb6b30052d73e6be35c87b7bf144bafec",
+    "java_major": 17
+  },
+  "1.21.1": {
+    "source_sha1": "c2edce3f2e7ea75b0bb0cdf778c6876aa00f2b14",
+    "fixture_sha1": "10a24077bafcaa292973ce0c2cbf3dfdb63dcba5",
+    "java_major": 21
+  },
+  "1.7.10": {
+    "source_sha1": "ed5d8789ed29872ea2ef1c348302b0c55e3f3468",
+    "fixture_sha1": "cf228866243212b0706f5c187f729041e38176dd",
+    "java_major": 8
+  },
+  "26.3": {
+    "source_sha1": "1b9e8c024b5f63994b6fe842d1adec0ea25bc264",
+    "fixture_sha1": "dc2ea923af2a0793f6beb37daa35fa84f7f9e5fd",
+    "java_major": 25
+  },
+  "26.4-rc-1": {
+    "source_sha1": "12da65c7bd9c13d0ab40073c7541139e828d7650",
+    "fixture_sha1": "0192c08c4f589ad07cbc469cd8dc5016dd7c1cb2",
+    "java_major": 25
+  },
+  "a1.2.6": {
+    "source_sha1": "1c888e4d8aed380db25aeb3835f5918297bb5e3a",
+    "fixture_sha1": "db42c2a1a5385fd7f62e84d3735626ad990e3ceb",
+    "java_major": 8
+  },
+  "b1.7.3": {
+    "source_sha1": "44f6969326bd45aa00dcd3c4ca3a7c05ebb24c04",
+    "fixture_sha1": "686388795ad9fda426eec922213271761fb475a9",
+    "java_major": 8
+  },
+  "rd-132211": {
+    "source_sha1": "d090f5d3766a28425316473d9ab6c37234d48b02",
+    "fixture_sha1": "853f792c9f697134c49d549683560ff7a07dca07",
+    "java_major": 8
+  }
+}

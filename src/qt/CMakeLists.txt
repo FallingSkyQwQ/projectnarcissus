@@ -12,6 +12,12 @@ add_library(narcissus_qt STATIC
   network/download_service.cc network/download_service.h
   archive/safe_archive.cc archive/safe_archive.h
   java/java_runtime.cc java/java_runtime.h
+  versions/version_types.h
+  versions/metadata_validation.cc versions/metadata_validation.h
+  versions/metadata_rules.cc versions/metadata_rules.h
+  versions/metadata_parser.cc versions/metadata_parser.h
+  versions/artifact_planner.cc versions/artifact_planner.h
+  versions/launch_arguments.cc versions/launch_arguments.h
   diagnostics/error.cc diagnostics/error.h
   diagnostics/error_presentation.cc
   diagnostics/local_logger.cc diagnostics/local_logger.h

@@ -105,3 +105,14 @@ if(TARGET narcissus_window)
   set_tests_properties(window_chrome_dpi2 PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE
     ENVIRONMENT "QT_QPA_PLATFORM=${window_platform};QT_QUICK_BACKEND=software;QT_SCALE_FACTOR=2")
 endif()
+
+add_executable(narcissus_versions_tests versions/version_metadata_tests.cc)
+target_link_libraries(narcissus_versions_tests PRIVATE narcissus_qt Qt6::Test narcissus_warnings)
+set_target_properties(narcissus_versions_tests PROPERTIES
+  RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+target_compile_definitions(narcissus_versions_tests PRIVATE
+  NARCISSUS_VERSION_FIXTURE_ROOT="${CMAKE_CURRENT_SOURCE_DIR}/versions/fixtures"
+  NARCISSUS_VERSION_OFFICIAL_ROOT="${PROJECT_SOURCE_DIR}/.local/version-fixtures")
+add_test(NAME version_metadata COMMAND narcissus_versions_tests
+  -o "${CMAKE_CURRENT_BINARY_DIR}/versions-results.xml,junitxml" -o -,txt)
+set_tests_properties(version_metadata PROPERTIES TIMEOUT 90)
