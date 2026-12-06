@@ -12,6 +12,8 @@ A native Minecraft Java launcher built with C++ and Qt Quick. An uncluttered int
 - Your choice of game directory, with preferences saved locally.
 - First-run setup with an explicit sound preference.
 - Bundled SVG icons from IconMCP.
+- Custom titlebar with native window dragging, resizing, and window controls.
+- A plain Noto Serif wordmark, with the font bundled locally.
 - Local task history with measured progress, cancellation, and interrupted-session recovery.
 - Portable profiles with `--portable`, or an explicit local profile with `--data-dir`.
 - Local diagnostic logs with credential redaction and bounded rotation.
@@ -30,4 +32,4 @@ cmake --build --preset debug --parallel 4
 
 ## License
 
-GNU GPL v3.0 only; see `LICENSE` and `THIRD_PARTY_NOTICES` for third-party notices.
+Code: GNU GPL v3.0 only; third-party licenses (including the font’s SIL OFL) are in `THIRD_PARTY_NOTICES`.

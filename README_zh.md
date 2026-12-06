@@ -12,6 +12,8 @@
 - 自选游戏目录，偏好设置保存在本地。
 - 首次设置中明确选择声音偏好。
 - 内置 IconMCP SVG 图标。
+- 自绘标题栏，保留原生拖拽、缩放与窗口控制。
+- 简洁的 Noto Serif 字标，字体随应用内置。
 - 本地任务历史，显示实际进度，支持取消与中断记录恢复。
 - 使用 `--portable` 保存便携配置，或通过 `--data-dir` 指定本地配置目录。
 - 本地诊断日志，凭据自动脱敏，日志大小与保留数量有限。
@@ -30,4 +32,4 @@ cmake --build --preset debug --parallel 4
 
 ## 许可
 
-GNU GPL v3.0 only；见 `LICENSE`，第三方许可声明见 `THIRD_PARTY_NOTICES`。
+代码采用 GNU GPL v3.0 only；第三方许可（含字体 SIL OFL）见 `THIRD_PARTY_NOTICES`。
