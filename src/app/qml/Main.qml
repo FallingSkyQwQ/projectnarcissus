@@ -1,18 +1,25 @@
 // SPDX-License-Identifier: GPL-3.0-only
+pragma ComponentBehavior: Bound
 import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import Narcissus
 
 ApplicationWindow {
-    id: window
+    id: rootWindow
     required property ApplicationFacade app
     property int currentPage: 0
     width: 1120
     height: 760
-    minimumWidth: 850
-    minimumHeight: 640
-    visible: true
+    flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowSystemMenuHint
+        | Qt.WindowMinimizeButtonHint | Qt.WindowMaximizeButtonHint | Qt.WindowCloseButtonHint
+    minimumWidth: windowController.minimumSize.width
+    minimumHeight: windowController.minimumSize.height
+    visible: false
+    Component.onCompleted: {
+        windowController.fitInitialGeometry()
+        rootWindow.visible = true
+    }
     title: "narcissus"
     color: Theme.background
     palette.window: Theme.background
@@ -25,106 +32,173 @@ ApplicationWindow {
     Binding {
         target: Theme
         property: "mode"
-        value: window.app.settings.theme
+        value: rootWindow.app.settings.theme
     }
 
-    ColumnLayout {
+    WindowController {
+        id: windowController
+        objectName: "windowController"
+        window: rootWindow
+        overlay: rootWindow.Overlay.overlay
+        titleBar: chrome
+        minimizeControl: chrome.minimizeControl
+        maximizeControl: chrome.maximizeControl
+        closeControl: chrome.closeControl
+        dark: Theme.dark
+    }
+    header: TitleBar {
+        id: chrome
+        controller: windowController
+    }
+    Shortcut {
+        sequence: "Alt+F4"
+        onActivated: windowController.close()
+    }
+    Shortcut {
+        sequence: "Alt+Space"
+        onActivated: windowController.showSystemMenu()
+    }
+
+    // On small/high-DPI screens keep every setup control reachable; only the
+    // content scrolls, never the titlebar. Normal-sized pages keep their layout.
+    ScrollView {
+        id: contentScroll
+        objectName: "contentScroll"
+        // The viewport is window-sized, not sized from its own scroll extent.
+        implicitWidth: 0
+        implicitHeight: 0
         anchors.fill: parent
-        anchors.margins: 48
-        spacing: 32
-        RowLayout {
-            Layout.fillWidth: true
-            visible: !window.app.settings.firstRun
-            spacing: 8
-            Label {
-                text: "narcissus"
-                font.pixelSize: 24
-                font.weight: Font.DemiBold
-                color: Theme.foreground
-                Layout.rightMargin: 24
-            }
-            ActionButton {
-                objectName: "homeNavigation"
-                text: qsTr("Home")
-                icon.source: "qrc:/icons/home.svg"
-                checked: window.currentPage === 0
-                onClicked: window.currentPage = 0
-            }
-            ActionButton {
-                objectName: "libraryNavigation"
-                text: qsTr("Library")
-                icon.source: "qrc:/icons/library.svg"
-                checked: window.currentPage === 1
-                onClicked: window.currentPage = 1
-            }
-            ActionButton {
-                objectName: "tasksNavigation"
-                text: qsTr("Tasks")
-                icon.source: "qrc:/icons/download.svg"
-                checked: window.currentPage === 2
-                onClicked: window.currentPage = 2
-            }
-            Item { Layout.fillWidth: true }
-            ActionButton {
-                objectName: "settingsNavigation"
-                text: qsTr("Settings")
-                icon.source: "qrc:/icons/settings.svg"
-                checked: window.currentPage === 3
-                onClicked: window.currentPage = 3
+        clip: true
+        readonly property int pageMargin: rootWindow.width < 900 || rootWindow.height < 650 ? 24 : 48
+        contentWidth: availableWidth
+        contentHeight: Math.max(availableHeight, body.implicitHeight + 2 * pageMargin)
+        Item {
+            width: contentScroll.availableWidth
+            height: Math.max(contentScroll.availableHeight, body.implicitHeight + 2 * contentScroll.pageMargin)
+            ColumnLayout {
+                id: body
+                anchors.fill: parent
+                anchors.margins: contentScroll.pageMargin
+                spacing: rootWindow.height < 650 ? 16 : 32
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: !rootWindow.app.settings.firstRun
+                    spacing: 8
+                    ActionButton {
+                        objectName: "homeNavigation"
+                        text: qsTr("Home")
+                        icon.source: "qrc:/icons/home.svg"
+                        checked: rootWindow.currentPage === 0
+                        onClicked: rootWindow.currentPage = 0
+                    }
+                    ActionButton {
+                        objectName: "libraryNavigation"
+                        text: qsTr("Library")
+                        icon.source: "qrc:/icons/library.svg"
+                        checked: rootWindow.currentPage === 1
+                        onClicked: rootWindow.currentPage = 1
+                    }
+                    ActionButton {
+                        objectName: "tasksNavigation"
+                        text: qsTr("Tasks")
+                        icon.source: "qrc:/icons/download.svg"
+                        checked: rootWindow.currentPage === 2
+                        onClicked: rootWindow.currentPage = 2
+                    }
+                    Item { Layout.fillWidth: true }
+                    ActionButton {
+                        objectName: "settingsNavigation"
+                        text: qsTr("Settings")
+                        icon.source: "qrc:/icons/settings.svg"
+                        checked: rootWindow.currentPage === 3
+                        onClicked: rootWindow.currentPage = 3
+                    }
+                }
+                RowLayout {
+                    Layout.fillWidth: true
+                    visible: rootWindow.app.settings.error.length > 0
+                    Label {
+                        text: rootWindow.app.settings.error
+                        color: Theme.error
+                        wrapMode: Text.WordWrap
+                        Layout.fillWidth: true
+                    }
+                    ActionButton {
+                        text: qsTr("Reset")
+                        visible: rootWindow.app.settings.storageBlocked
+                        onClicked: resetDialog.open()
+                    }
+                }
+                Label {
+                    visible: rootWindow.app.loading || rootWindow.app.error.length > 0
+                    text: rootWindow.app.loading ? qsTr("Loading") : rootWindow.app.error
+                    color: rootWindow.app.error.length > 0 ? Theme.error : Theme.secondary
+                    wrapMode: Text.WordWrap
+                    Layout.fillWidth: true
+                }
+                FirstRunPage {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: rootWindow.app.settings.firstRun
+                    settings: rootWindow.app.settings
+                }
+                StackLayout {
+                    Layout.fillWidth: true
+                    Layout.fillHeight: true
+                    visible: !rootWindow.app.settings.firstRun
+                    currentIndex: rootWindow.currentPage
+                    HomePage {
+                        instances: rootWindow.app.instances
+                        onOpenLibrary: rootWindow.currentPage = 1
+                    }
+                    LibraryPage { instances: rootWindow.app.instances }
+                    TaskPage {
+                        tasks: rootWindow.app.tasks
+                        onCancelTask: id => rootWindow.app.cancelTask(id)
+                        onRetryPersistence: id => rootWindow.app.retryTaskPersistence(id)
+                    }
+                    SettingsPage {
+                        settings: rootWindow.app.settings
+                        java: rootWindow.app.java
+                        storageReady: rootWindow.app.ready
+                    }
+                }
             }
         }
-        RowLayout {
-            Layout.fillWidth: true
-            visible: window.app.settings.error.length > 0
-            Label {
-                text: window.app.settings.error
-                color: Theme.error
-                wrapMode: Text.WordWrap
-                Layout.fillWidth: true
-            }
-            ActionButton {
-                text: qsTr("Reset")
-                visible: window.app.settings.storageBlocked
-                onClicked: resetDialog.open()
-            }
-        }
-        Label {
-            visible: window.app.loading || window.app.error.length > 0
-            text: window.app.loading ? qsTr("Loading") : window.app.error
-            color: window.app.error.length > 0 ? Theme.error : Theme.secondary
-            wrapMode: Text.WordWrap
-            Layout.fillWidth: true
-        }
-        FirstRunPage {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: window.app.settings.firstRun
-            settings: window.app.settings
-        }
-        StackLayout {
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-            visible: !window.app.settings.firstRun
-            currentIndex: window.currentPage
-            HomePage {
-                instances: window.app.instances
-                onOpenLibrary: window.currentPage = 1
-            }
-            LibraryPage { instances: window.app.instances }
-            TaskPage {
-                tasks: window.app.tasks
-                onCancelTask: id => window.app.cancelTask(id)
-                onRetryPersistence: id => window.app.retryTaskPersistence(id)
-            }
-            SettingsPage {
-                settings: window.app.settings
-                java: window.app.java
-                storageReady: window.app.ready
+    }
+
+    // A thin input-only fallback on platforms without native NC hit testing.
+    // The Windows handler uses the same six-logical-pixel border geometry.
+    Item {
+        parent: rootWindow.contentItem.parent
+        anchors.fill: parent
+        z: 20
+        Repeater {
+            model: [Qt.LeftEdge | Qt.TopEdge, Qt.TopEdge, Qt.RightEdge | Qt.TopEdge,
+                    Qt.LeftEdge, Qt.RightEdge, Qt.LeftEdge | Qt.BottomEdge,
+                    Qt.BottomEdge, Qt.RightEdge | Qt.BottomEdge]
+            MouseArea {
+                required property int modelData
+                readonly property bool leftEdge: (modelData & Qt.LeftEdge) !== 0
+                readonly property bool rightEdge: (modelData & Qt.RightEdge) !== 0
+                readonly property bool topEdge: (modelData & Qt.TopEdge) !== 0
+                readonly property bool bottomEdge: (modelData & Qt.BottomEdge) !== 0
+                enabled: windowController.resizable
+                x: leftEdge ? 0 : rightEdge ? rootWindow.width - 6 : 6
+                y: topEdge ? 0 : bottomEdge ? rootWindow.height - 6 : 6
+                width: leftEdge || rightEdge ? 6 : rootWindow.width - 12
+                height: topEdge || bottomEdge ? 6 : rootWindow.height - 12
+                hoverEnabled: true
+                cursorShape: leftEdge && topEdge || rightEdge && bottomEdge ? Qt.SizeFDiagCursor
+                    : rightEdge && topEdge || leftEdge && bottomEdge ? Qt.SizeBDiagCursor
+                    : leftEdge || rightEdge ? Qt.SizeHorCursor : Qt.SizeVerCursor
+                onPressed: windowController.startResize(modelData)
             }
         }
     }
     Dialog {
         id: resetDialog
+        objectName: "resetDialog"
         anchors.centerIn: parent
         modal: true
         title: qsTr("Reset settings?")
@@ -140,7 +214,7 @@ ApplicationWindow {
                 text: qsTr("Reset")
                 prominent: true
                 onClicked: {
-                    window.app.settings.resetPreferences()
+                    rootWindow.app.settings.resetPreferences()
                     resetDialog.close()
                 }
             }

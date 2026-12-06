@@ -7,7 +7,6 @@ ColumnLayout {
     id: page
     required property SettingsController settings
     spacing: 40
-    PageHeading { text: "narcissus" }
     Item { Layout.fillHeight: true }
     SettingsForm {
         settings: page.settings

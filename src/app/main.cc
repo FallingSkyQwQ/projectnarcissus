@@ -2,6 +2,7 @@
 #include <QCommandLineParser>
 #include <QElapsedTimer>
 #include <QGuiApplication>
+#include <QIcon>
 #include <QQmlApplicationEngine>
 #include <QQuickStyle>
 #include <QQuickWindow>
@@ -12,6 +13,7 @@
 #include <memory>
 
 #include "app/translation_manager.h"
+#include "app/typography/brand_typography.h"
 #include "qt/application/application_facade.h"
 #include "qt/platform/shutdown_guard.h"
 int main(int argc, char* argv[]) {
@@ -21,6 +23,11 @@ int main(int argc, char* argv[]) {
   QCoreApplication::setApplicationName("narcissus");
   QCoreApplication::setApplicationVersion("0.1.0");
   QQuickStyle::setStyle("Basic");
+  QGuiApplication::setWindowIcon(QIcon{});
+  if (narcissus::app::BrandTypography::LoadFont() < 0) {
+    qCritical("Unable to load the embedded Noto Serif wordmark font.");
+    return 1;
+  }
   QCommandLineParser parser;
   parser.setApplicationDescription("narcissus");
   parser.addHelpOption();

@@ -46,3 +46,62 @@ if(NARCISSUS_LIVE_TESTS)
   add_test(NAME runtime_services_live COMMAND narcissus_runtime_tests --live-test)
   set_tests_properties(runtime_services_live PROPERTIES TIMEOUT 1200 LABELS "live;network")
 endif()
+
+if(TARGET narcissus_window)
+  # Deliberately omit font resources: missing packaging must not claim a loaded
+  # brand face or silently authorize a system-font wordmark.
+  add_executable(narcissus_brand_font_failure_tests window/brand_font_failure_tests.cc)
+  target_link_libraries(narcissus_brand_font_failure_tests PRIVATE
+    narcissus_typography narcissus_warnings Qt6::Gui)
+  set_target_properties(narcissus_brand_font_failure_tests PROPERTIES
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+  add_test(NAME brand_font_missing COMMAND narcissus_brand_font_failure_tests)
+  set_tests_properties(brand_font_missing PROPERTIES TIMEOUT 15
+    ENVIRONMENT "QT_QPA_PLATFORM=offscreen")
+  qt_add_executable(narcissus_window_tests
+    window/window_controller_tests.cc
+    "${PROJECT_SOURCE_DIR}/src/app/qml_types.h"
+    "${PROJECT_SOURCE_DIR}/src/app/translation_manager.cc"
+    "${PROJECT_SOURCE_DIR}/src/app/translation_manager.h")
+  foreach(qml_file IN LISTS NARCISSUS_APP_QML_FILES)
+    get_filename_component(qml_name "${qml_file}" NAME)
+    set_source_files_properties("${qml_file}" PROPERTIES
+      QT_RESOURCE_ALIAS "qml/${qml_name}")
+    if(qml_name STREQUAL "Theme.qml")
+      set_source_files_properties("${qml_file}" PROPERTIES QT_QML_SINGLETON_TYPE TRUE)
+    endif()
+  endforeach()
+  qt_add_qml_module(narcissus_window_tests
+    URI Narcissus VERSION 1.0
+    QML_FILES ${NARCISSUS_APP_QML_FILES})
+  target_include_directories(narcissus_window_tests PRIVATE "${PROJECT_SOURCE_DIR}/src/app")
+  target_link_libraries(narcissus_window_tests PRIVATE narcissus_window narcissus_typography
+    narcissus_qt narcissus_warnings Qt6::Test Qt6::Gui Qt6::Quick
+    Qt6::QuickControls2 Qt6::QuickDialogs2 Qt6::Svg)
+  set_target_properties(narcissus_window_tests PROPERTIES
+    WIN32_EXECUTABLE FALSE
+    RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+  qt_add_resources(narcissus_window_tests window_icons PREFIX "/icons"
+    BASE "${PROJECT_SOURCE_DIR}/assets/icons" FILES ${NARCISSUS_APP_ICON_FILES})
+  qt_add_resources(narcissus_window_tests window_fonts PREFIX "/fonts"
+    BASE "${PROJECT_SOURCE_DIR}/assets/fonts" FILES ${NARCISSUS_APP_FONT_FILES})
+  qt_add_resources(narcissus_window_tests window_catalogs PREFIX "/i18n"
+    BASE "${PROJECT_BINARY_DIR}/src/app" FILES ${NARCISSUS_QM_FILES})
+  target_compile_definitions(narcissus_window_tests PRIVATE
+    NARCISSUS_WINDOW_REPORT_ROOT="${CMAKE_CURRENT_BINARY_DIR}"
+    NARCISSUS_MCP_ASSET_ROOT="${PROJECT_SOURCE_DIR}/.local/icons"
+    NARCISSUS_FONT_ASSET_ROOT="${PROJECT_SOURCE_DIR}/assets/fonts")
+  if(WIN32)
+    set(window_platform windows)
+  else()
+    set(window_platform offscreen)
+  endif()
+  add_test(NAME window_chrome COMMAND narcissus_window_tests
+    -o "${CMAKE_CURRENT_BINARY_DIR}/window-results.xml,junitxml" -o -,txt)
+  set_tests_properties(window_chrome PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE
+    ENVIRONMENT "QT_QPA_PLATFORM=${window_platform};QT_QUICK_BACKEND=software;QT_SCALE_FACTOR=1")
+  add_test(NAME window_chrome_dpi2 COMMAND narcissus_window_tests
+    -o "${CMAKE_CURRENT_BINARY_DIR}/window-dpi2-results.xml,junitxml" -o -,txt)
+  set_tests_properties(window_chrome_dpi2 PROPERTIES TIMEOUT 120 RUN_SERIAL TRUE
+    ENVIRONMENT "QT_QPA_PLATFORM=${window_platform};QT_QUICK_BACKEND=software;QT_SCALE_FACTOR=2")
+endif()
