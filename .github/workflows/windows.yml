@@ -40,12 +40,12 @@ jobs:
       - name: Stage runtime
         run: cmake --install build/debug --prefix build/staged
       - name: Upload build and test artifacts
-        if: ${{ always() && hashFiles('build/staged/**', 'build/debug/tests/*-results.xml') != '' }}
+        if: ${{ always() && hashFiles('build/staged/**', 'build/debug/tests/**/*-results.xml') != '' }}
         uses: actions/upload-artifact@v4
         with:
           name: narcissus-windows-stage2
           path: |
             build/staged/
             build/debug/Testing/Temporary/
-            build/debug/tests/*-results.xml
+            build/debug/tests/**/*-results.xml
           if-no-files-found: warn

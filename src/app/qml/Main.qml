@@ -104,34 +104,59 @@ ApplicationWindow {
                 anchors.fill: parent
                 anchors.margins: contentScroll.pageMargin
                 spacing: rootWindow.height < 650 ? 16 : 32
-                RowLayout {
+                GridLayout {
+                    id: pageNavigation
+                    objectName: "pageNavigation"
+                    // Measure translated buttons against the actual viewport,
+                    // not the pages' potentially wider implicit minimum size.
+                    readonly property real viewportWidth: Math.max(0, contentScroll.availableWidth - 2 * contentScroll.pageMargin)
+                    readonly property real singleRowMinimumWidth: homeButton.implicitWidth + libraryButton.implicitWidth
+                        + tasksButton.implicitWidth + settingsButton.implicitWidth + 4 * columnSpacing
+                    readonly property real twoColumnMinimumWidth: Math.max(homeButton.implicitWidth, tasksButton.implicitWidth)
+                        + Math.max(libraryButton.implicitWidth, settingsButton.implicitWidth) + columnSpacing
+                    readonly property bool singleRow: viewportWidth >= singleRowMinimumWidth
                     Layout.fillWidth: true
+                    Layout.minimumWidth: 0
+                    Layout.maximumWidth: pageNavigation.viewportWidth
                     visible: !rootWindow.app.settings.firstRun
-                    spacing: 8
+                    columns: singleRow ? 5 : viewportWidth >= twoColumnMinimumWidth ? 2 : 1
+                    columnSpacing: 8
+                    rowSpacing: 8
                     ActionButton {
+                        id: homeButton
                         objectName: "homeNavigation"
+                        Layout.fillWidth: !pageNavigation.singleRow
                         text: qsTr("Home")
                         icon.source: "qrc:/icons/home.svg"
                         checked: rootWindow.currentPage === 0
                         onClicked: rootWindow.currentPage = 0
                     }
                     ActionButton {
+                        id: libraryButton
                         objectName: "libraryNavigation"
+                        Layout.fillWidth: !pageNavigation.singleRow
                         text: qsTr("Library")
                         icon.source: "qrc:/icons/library.svg"
                         checked: rootWindow.currentPage === 1
                         onClicked: rootWindow.currentPage = 1
                     }
                     ActionButton {
+                        id: tasksButton
                         objectName: "tasksNavigation"
+                        Layout.fillWidth: !pageNavigation.singleRow
                         text: qsTr("Tasks")
                         icon.source: "qrc:/icons/download.svg"
                         checked: rootWindow.currentPage === 2
                         onClicked: rootWindow.currentPage = 2
                     }
-                    Item { Layout.fillWidth: true }
+                    Item {
+                        Layout.fillWidth: true
+                        visible: pageNavigation.singleRow
+                    }
                     ActionButton {
+                        id: settingsButton
                         objectName: "settingsNavigation"
+                        Layout.fillWidth: !pageNavigation.singleRow
                         text: qsTr("Settings")
                         icon.source: "qrc:/icons/settings.svg"
                         checked: rootWindow.currentPage === 3

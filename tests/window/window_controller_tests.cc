@@ -13,6 +13,7 @@
 #include <QQmlApplicationEngine>
 #include <QQmlComponent>
 #include <QQmlError>
+#include <QQuickItem>
 #include <QQuickStyle>
 #include <QQuickWindow>
 #include <QRawFont>
@@ -227,6 +228,8 @@ class WindowControllerTests : public QObject {
   void NoLogoAndEmbeddedNotoSerifWordmarks();
   void SoleCaptionAcrossPages_data();
   void SoleCaptionAcrossPages();
+  void ResponsiveNavigation_data();
+  void ResponsiveNavigation();
   void ButtonActionsAndKeyboardFocus();
   void TitleDoubleClickAndCloseShortcut();
   void ThemeLanguageAndScreenshots();
@@ -606,6 +609,114 @@ void WindowControllerTests::SoleCaptionAcrossPages() {
            QString("Noto Serif"));
 }
 
+void WindowControllerTests::ResponsiveNavigation_data() {
+  QTest::addColumn<QSize>("size");
+  QTest::addColumn<QString>("language");
+  const QSize sizes[] = {{240, 320}, {280, 320}, {320, 300}, {360, 320},
+                         {384, 384}, {400, 300}, {480, 360}, {600, 400},
+                         {720, 480}, {1120, 760}};
+  for (const auto& size : sizes)
+    for (const auto& language : {QString("en"), QString("zh_CN")})
+      QTest::newRow(qPrintable(QString("%1x%2-%3")
+                                   .arg(size.width())
+                                   .arg(size.height())
+                                   .arg(language)))
+          << size << language;
+}
+void WindowControllerTests::ResponsiveNavigation() {
+  QFETCH(QSize, size);
+  QFETCH(QString, language);
+  // These are independent exact-size layout fixtures. Do not resize/enlarge
+  // the original SoleCaptionAcrossPages fixture to hide its CI failure.
+  const bool headless = QGuiApplication::platformName() == "offscreen";
+  if (headless) {
+    main_->window->hide();
+    main_->window->destroy();
+  }
+  main_->window->setMinimumSize({1, 1});
+  main_->window->resize(size);
+  if (headless) main_->window->show();
+  QVERIFY(QTest::qWaitForWindowExposed(main_->window));
+  QCOMPARE(main_->window->size(), size);
+  auto* settings = main_->facade->settings();
+  settings->setSoundEnabled(false);
+  QVERIFY(settings->completeFirstRun());
+  QTRY_VERIFY(!settings->firstRun());
+  const char* names[] = {"homeNavigation", "libraryNavigation",
+                         "tasksNavigation", "settingsNavigation"};
+  auto* scroll = main_->Item("contentScroll");
+  QVERIFY(scroll);
+  const auto inside = [&](const char* name) {
+    auto* item = main_->Item(name);
+    if (!item || !item->isVisible() || !item->isEnabled() ||
+        item->width() <= 0 || item->height() <= 0)
+      return false;
+    const auto rect = item->mapRectToScene(item->boundingRect());
+    const auto viewport = scroll->mapRectToScene(scroll->boundingRect());
+    return viewport.adjusted(-0.5, -0.5, 0.5, 0.5).contains(rect) &&
+           QRect(QPoint(), main_->window->size()).contains(main_->Center(name));
+  };
+  // Explicitly exercise both translation catalogs in this same-sized window,
+  // in both switching directions across the data rows, independent of locale.
+  for (const auto& current_language :
+       {language, language == "en" ? QString("zh_CN") : QString("en")}) {
+    settings->setLanguage(current_language);
+    const QStringList expected =
+        current_language == "en"
+            ? QStringList{"Home", "Library", "Tasks", "Settings"}
+            : QStringList{QString::fromUtf8("首页"),
+                          QString::fromUtf8("实例库"),
+                          QString::fromUtf8("任务"), QString::fromUtf8("设置")};
+    for (int page = 0; page < 4; ++page) {
+      QVERIFY(main_->Item(names[page]));
+      QTRY_COMPARE(main_->Item(names[page])->property("text").toString(),
+                   expected[page]);
+      QTRY_VERIFY_WITH_TIMEOUT(inside(names[page]), 1000);
+    }
+    // Settings first, then a full cycle: every click must change the page, not
+    // accidentally pass by checking the initial Home page's unchanged index.
+    for (int page : {3, 0, 1, 2, 3, 0}) {
+      QVERIFY(main_->window->property("currentPage").toInt() != page);
+      QTRY_VERIFY_WITH_TIMEOUT(inside(names[page]), 1000);
+      QTest::mouseClick(main_->window, Qt::LeftButton, Qt::NoModifier,
+                        main_->Center(names[page]));
+      QTRY_COMPARE(main_->window->property("currentPage").toInt(), page);
+      QTRY_VERIFY(main_->Item(names[page])->property("checked").toBool());
+      for (const char* name : names)
+        QTRY_VERIFY_WITH_TIMEOUT(inside(name), 1000);
+    }
+    for (int first = 0; first < 4; ++first)
+      for (int second = first + 1; second < 4; ++second) {
+        const auto one =
+            main_->Item(names[first])
+                ->mapRectToScene(main_->Item(names[first])->boundingRect());
+        const auto two =
+            main_->Item(names[second])
+                ->mapRectToScene(main_->Item(names[second])->boundingRect());
+        QVERIFY(!one.intersects(two));
+      }
+    if (size.width() == 1120) {
+      // Normal width retains the original single row and right-aligned
+      // Settings, with an expanding gap after Tasks, not equal-width cards.
+      auto* home = main_->Item(names[0]);
+      auto* tasks = main_->Item(names[2]);
+      auto* last = main_->Item(names[3]);
+      for (const char* name : names) {
+        auto* item = main_->Item(name);
+        QVERIFY(std::abs(item->mapToScene({0, 0}).y() -
+                         home->mapToScene({0, 0}).y()) < 0.5);
+        QVERIFY(std::abs(item->width() - item->implicitWidth()) < 1.0);
+      }
+      QVERIFY(last->mapToScene({0, 0}).x() -
+                  tasks->mapToScene({tasks->width(), 0}).x() >
+              100);
+      const auto margin = scroll->property("pageMargin").toReal();
+      QVERIFY(std::abs(last->mapToScene({last->width(), 0}).x() -
+                       (scroll->property("availableWidth").toReal() - margin)) <
+              1.0);
+    }
+  }
+}
 void WindowControllerTests::ButtonActionsAndKeyboardFocus() {
   QSignalSpy states(main_->window, &QWindow::windowStateChanged);
   QTest::mouseClick(main_->window, Qt::LeftButton, Qt::NoModifier,
