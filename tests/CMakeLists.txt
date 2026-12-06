@@ -176,6 +176,8 @@ add_test(NAME test_policy_registration COMMAND "${CMAKE_COMMAND}"
   -P "${CMAKE_CURRENT_SOURCE_DIR}/support/verify_test_policy.cmake")
 set_tests_properties(test_policy_registration PROPERTIES TIMEOUT 15 LABELS "policy")
 
+add_subdirectory(accounts)
+
 # Apply to ALL ordinary registrations, not just the current GUI executables.
 # Child processes inherit this; explicitly clear stale desktop permissions.
 get_directory_property(registered_tests TESTS)

@@ -36,3 +36,5 @@ add_executable(narcissus_game_host minecraft/game_process_host.cc)
 target_link_libraries(narcissus_game_host PRIVATE narcissus_qt narcissus_warnings)
 set_target_properties(narcissus_game_host PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 install(TARGETS narcissus_game_host RUNTIME DESTINATION bin)
+
+add_subdirectory(accounts)
