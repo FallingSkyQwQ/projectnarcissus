@@ -37,6 +37,8 @@ class OAuthSession {
                                      const QDateTime& now,
                                      const Limits& limits = {});
   void Cancel();
+  // Non-secret state query for socket-bound callback lifecycle orchestration.
+  bool pending() const { return status_ == State::kAwaiting; }
 
  private:
   enum class State { kEmpty, kAwaiting, kConsumed, kCanceled };
