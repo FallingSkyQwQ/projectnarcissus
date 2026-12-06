@@ -53,6 +53,24 @@ struct JavaModelForeign {
   QML_NAMED_ELEMENT(JavaModel)
   QML_UNCREATABLE("Owned by the application")
 };
+struct MinecraftServiceForeign {
+  Q_GADGET
+  QML_FOREIGN(narcissus::qt::MinecraftService)
+  QML_NAMED_ELEMENT(MinecraftService)
+  QML_UNCREATABLE("Owned by the application")
+};
+struct MinecraftCatalogueModelForeign {
+  Q_GADGET
+  QML_FOREIGN(narcissus::qt::MinecraftCatalogueModel)
+  QML_NAMED_ELEMENT(MinecraftCatalogueModel)
+  QML_UNCREATABLE("Owned by the application")
+};
+struct AsyncGameProcessServiceForeign {
+  Q_GADGET
+  QML_FOREIGN(narcissus::qt::AsyncGameProcessService)
+  QML_NAMED_ELEMENT(AsyncGameProcessService)
+  QML_UNCREATABLE("Owned by the application")
+};
 struct TaskModelForeign {
   Q_GADGET
   QML_FOREIGN(narcissus::qt::TaskModel)

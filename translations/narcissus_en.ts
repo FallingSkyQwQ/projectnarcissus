@@ -22,6 +22,54 @@
             <source>Library</source>
             <translation>Library</translation>
         </message>
+        <message>
+            <source>Launch</source>
+            <translation>Launch</translation>
+        </message>
+        <message>
+            <source>Logs</source>
+            <translation>Logs</translation>
+        </message>
+        <message>
+            <source>Stop</source>
+            <translation>Stop</translation>
+        </message>
+        <message>
+            <source>Starting</source>
+            <translation>Starting</translation>
+        </message>
+        <message>
+            <source>Running</source>
+            <translation>Running</translation>
+        </message>
+        <message>
+            <source>Stopped</source>
+            <translation>Stopped</translation>
+        </message>
+        <message>
+            <source>Exited</source>
+            <translation>Exited</translation>
+        </message>
+        <message>
+            <source>Crashed</source>
+            <translation>Crashed</translation>
+        </message>
+        <message>
+            <source>Process connection lost</source>
+            <translation>Process connection lost</translation>
+        </message>
+        <message>
+            <source>Could not start Minecraft</source>
+            <translation>Could not start Minecraft</translation>
+        </message>
+        <message>
+            <source>Game output</source>
+            <translation>Game output</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Close</translation>
+        </message>
     </context>
     <context>
         <name>LibraryPage</name>
@@ -32,6 +80,30 @@
         <message>
             <source>No instances</source>
             <translation>No instances</translation>
+        </message>
+        <message>
+            <source>Recover</source>
+            <translation>Recover</translation>
+        </message>
+        <message>
+            <source>Create version</source>
+            <translation>Create version</translation>
+        </message>
+        <message>
+            <source>Rename</source>
+            <translation>Rename</translation>
+        </message>
+        <message>
+            <source>Instance name</source>
+            <translation>Instance name</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Cancel</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>Save</translation>
         </message>
     </context>
     <context>
@@ -516,6 +588,136 @@
         <message>
             <source>Close</source>
             <translation>Close</translation>
+        </message>
+    </context>
+    <context>
+        <name>CreateVersionDialog</name>
+        <message>
+            <source>Create version</source>
+            <translation>Create version</translation>
+        </message>
+        <message>
+            <source>Search versions</source>
+            <translation>Search versions</translation>
+        </message>
+        <message>
+            <source>Release</source>
+            <translation>Release</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>All</translation>
+        </message>
+        <message>
+            <source>Snapshot</source>
+            <translation>Snapshot</translation>
+        </message>
+        <message>
+            <source>Old alpha</source>
+            <translation>Old alpha</translation>
+        </message>
+        <message>
+            <source>Old beta</source>
+            <translation>Old beta</translation>
+        </message>
+        <message>
+            <source>Version type</source>
+            <translation>Version type</translation>
+        </message>
+        <message>
+            <source>Refresh</source>
+            <translation>Refresh</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>Name</translation>
+        </message>
+        <message>
+            <source>Instance name</source>
+            <translation>Instance name</translation>
+        </message>
+        <message>
+            <source>Offline player</source>
+            <translation>Offline player</translation>
+        </message>
+        <message>
+            <source>Source</source>
+            <translation>Source</translation>
+        </message>
+        <message>
+            <source>Automatic</source>
+            <translation>Automatic</translation>
+        </message>
+        <message>
+            <source>Official</source>
+            <translation>Official</translation>
+        </message>
+        <message>
+            <source>Mirror</source>
+            <translation>Mirror</translation>
+        </message>
+        <message>
+            <source>Received</source>
+            <translation>Received</translation>
+        </message>
+        <message>
+            <source>Paused</source>
+            <translation>Paused</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>Close</translation>
+        </message>
+        <message>
+            <source>Pause</source>
+            <translation>Pause</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>Cancel</translation>
+        </message>
+        <message>
+            <source>Retry</source>
+            <translation>Retry</translation>
+        </message>
+        <message>
+            <source>Install</source>
+            <translation>Install</translation>
+        </message>
+        <message>
+            <source>Registering</source>
+            <translation>Registering</translation>
+        </message>
+        <message>
+            <source>Finalizing</source>
+            <translation>Finalizing</translation>
+        </message>
+    </context>
+    <context>
+        <name>narcissus::qt::MinecraftService</name>
+        <message>
+            <source>Read version catalogue</source>
+            <translation>Read version catalogue</translation>
+        </message>
+        <message>
+            <source>Refresh Minecraft versions</source>
+            <translation>Refresh Minecraft versions</translation>
+        </message>
+        <message>
+            <source>Install Minecraft %1</source>
+            <translation>Install Minecraft %1</translation>
+        </message>
+        <message>
+            <source>Prepare Minecraft</source>
+            <translation>Prepare Minecraft</translation>
+        </message>
+        <message>
+            <source>Rename instance</source>
+            <translation>Rename instance</translation>
+        </message>
+        <message>
+            <source>Recover installed instances</source>
+            <translation>Recover installed instances</translation>
         </message>
     </context>
 </TS>

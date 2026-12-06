@@ -27,7 +27,9 @@ ApplicationFacade::ApplicationFacade(ProfilePaths paths, QObject* parent)
       logger_(paths_.logs),
       repository_(paths_.database, this),
       coordinator_(&repository_, this),
-      java_(&coordinator_, paths_.root, this) {
+      java_(&coordinator_, paths_.root, this),
+      minecraft_(&coordinator_, &repository_, &instances_, &settings_,
+                 paths_.root, this) {
   connect(
       &repository_, &AsyncRepository::loaded, this,
       [this](RepositorySnapshot snapshot) {
@@ -47,6 +49,7 @@ ApplicationFacade::ApplicationFacade(ProfilePaths paths, QObject* parent)
         }
         ready_ = true;
         coordinator_.SetReady(true);
+        QTimer::singleShot(0, &minecraft_, &MinecraftService::Initialize);
         emit storageStateChanged();
       });
   connect(&repository_, &AsyncRepository::instancesSaved, this,
@@ -117,6 +120,7 @@ SettingsController* ApplicationFacade::settings() { return &settings_; }
 InstanceModel* ApplicationFacade::instances() { return &instances_; }
 TaskModel* ApplicationFacade::tasks() { return &tasks_; }
 JavaService* ApplicationFacade::java() { return &java_; }
+MinecraftService* ApplicationFacade::minecraft() { return &minecraft_; }
 AsyncRepository* ApplicationFacade::repository() { return &repository_; }
 TaskCoordinator* ApplicationFacade::coordinator() { return &coordinator_; }
 LocalLogger* ApplicationFacade::logger() { return &logger_; }
@@ -136,6 +140,7 @@ QVariantMap ApplicationFacade::errorContext() const {
 void ApplicationFacade::BeginShutdown() {
   closing_ = true;
   ready_ = false;
+  minecraft_.BeginShutdown();
   coordinator_.BeginShutdown();
   emit storageStateChanged();
 }

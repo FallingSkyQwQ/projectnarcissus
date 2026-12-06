@@ -3,6 +3,7 @@
 #define NARCISSUS_QT_INSTANCES_INSTANCE_MODEL_H_
 #include <QAbstractListModel>
 #include <QHash>
+#include <QSet>
 #include <optional>
 #include <vector>
 
@@ -17,7 +18,8 @@ class InstanceModel : public QAbstractListModel {
     kNameRole,
     kVersionRole,
     kDirectoryRole,
-    kCreatedAtRole
+    kCreatedAtRole,
+    kLaunchableRole
   };
   explicit InstanceModel(QObject* parent = nullptr);
   int count() const;
@@ -30,6 +32,8 @@ class InstanceModel : public QAbstractListModel {
   bool Upsert(domain::InstanceSummary entry);
   bool Update(domain::InstanceSummary entry);
   bool Remove(const QString& id);
+  void SetLaunchable(const QString& id, bool ready);
+  bool IsLaunchable(const QString& id) const;
   std::optional<domain::InstanceSummary> Find(const QString& id) const;
  signals:
   void countChanged();
@@ -38,6 +42,7 @@ class InstanceModel : public QAbstractListModel {
   bool Valid(const domain::InstanceSummary& entry) const;
   std::vector<domain::InstanceSummary> entries_;
   QHash<QString, int> rows_;
+  QSet<QString> launchable_;
 };
 }  // namespace narcissus::qt
 #endif  // NARCISSUS_QT_INSTANCES_INSTANCE_MODEL_H_

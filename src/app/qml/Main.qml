@@ -9,6 +9,30 @@ ApplicationWindow {
     id: rootWindow
     required property ApplicationFacade app
     property int currentPage: 0
+    property bool effectsPaused: false
+    property bool gameWindowSaved: false
+    property int previousVisibility: Window.Windowed
+    Connections {
+        target: rootWindow.app.minecraft.game
+        function onGameStarted() {
+            rootWindow.previousVisibility = rootWindow.visibility
+            rootWindow.gameWindowSaved = true
+            rootWindow.effectsPaused = true
+            rootWindow.showMinimized()
+        }
+        function onGameEnded() {
+            rootWindow.effectsPaused = false
+            if (rootWindow.gameWindowSaved) {
+                rootWindow.visibility = rootWindow.previousVisibility
+                rootWindow.gameWindowSaved = false
+            }
+        }
+    }
+    Binding {
+        target: Theme
+        property: "effectsPaused"
+        value: rootWindow.effectsPaused
+    }
     width: 1120
     height: 760
     flags: Qt.Window | Qt.FramelessWindowHint | Qt.WindowSystemMenuHint
@@ -149,9 +173,14 @@ ApplicationWindow {
                     currentIndex: rootWindow.currentPage
                     HomePage {
                         instances: rootWindow.app.instances
+                        minecraft: rootWindow.app.minecraft
                         onOpenLibrary: rootWindow.currentPage = 1
                     }
-                    LibraryPage { instances: rootWindow.app.instances }
+                    LibraryPage {
+                        instances: rootWindow.app.instances
+                        minecraft: rootWindow.app.minecraft
+                        java: rootWindow.app.java
+                    }
                     TaskPage {
                         tasks: rootWindow.app.tasks
                         onCancelTask: id => rootWindow.app.cancelTask(id)

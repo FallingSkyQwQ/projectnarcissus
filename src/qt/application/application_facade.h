@@ -7,6 +7,7 @@
 #include "qt/diagnostics/local_logger.h"
 #include "qt/instances/instance_model.h"
 #include "qt/java/java_runtime.h"
+#include "qt/minecraft/minecraft_service.h"
 #include "qt/settings/settings_controller.h"
 #include "qt/storage/profile_paths.h"
 #include "qt/tasks/task_coordinator.h"
@@ -18,6 +19,7 @@ class ApplicationFacade : public QObject {
   Q_PROPERTY(narcissus::qt::InstanceModel* instances READ instances CONSTANT)
   Q_PROPERTY(narcissus::qt::TaskModel* tasks READ tasks CONSTANT)
   Q_PROPERTY(narcissus::qt::JavaService* java READ java CONSTANT)
+  Q_PROPERTY(narcissus::qt::MinecraftService* minecraft READ minecraft CONSTANT)
   Q_PROPERTY(bool loading READ loading NOTIFY storageStateChanged)
   Q_PROPERTY(bool ready READ ready NOTIFY storageStateChanged)
   Q_PROPERTY(QString error READ error NOTIFY storageStateChanged)
@@ -32,6 +34,7 @@ class ApplicationFacade : public QObject {
   InstanceModel* instances();
   TaskModel* tasks();
   JavaService* java();
+  MinecraftService* minecraft();
   AsyncRepository* repository();
   TaskCoordinator* coordinator();
   LocalLogger* logger();
@@ -58,6 +61,7 @@ class ApplicationFacade : public QObject {
   AsyncRepository repository_;
   TaskCoordinator coordinator_;
   JavaService java_;
+  MinecraftService minecraft_;
   domain::Error error_;
   bool initialization_started_ = false;
   bool loading_ = true;

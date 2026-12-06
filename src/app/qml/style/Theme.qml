@@ -3,6 +3,7 @@ pragma Singleton
 import QtQuick
 
 QtObject {
+    property bool effectsPaused: false
     property string mode: "system"
     readonly property bool dark: mode === "dark"
         || (mode === "system" && Application.styleHints.colorScheme === Qt.Dark)

@@ -29,6 +29,8 @@ QVariant InstanceModel::data(const QModelIndex& index, int role) const {
       return QString::fromStdString(entry.version);
     case kDirectoryRole:
       return QString::fromStdString(entry.directory);
+    case kLaunchableRole:
+      return launchable_.contains(QString::fromStdString(entry.id));
     case kCreatedAtRole:
       return QVariant::fromValue(static_cast<qint64>(entry.created_at));
     default:
@@ -36,11 +38,9 @@ QVariant InstanceModel::data(const QModelIndex& index, int role) const {
   }
 }
 QHash<int, QByteArray> InstanceModel::roleNames() const {
-  return {{kIdRole, "instanceId"},
-          {kNameRole, "name"},
-          {kVersionRole, "version"},
-          {kDirectoryRole, "directory"},
-          {kCreatedAtRole, "createdAt"}};
+  return {{kIdRole, "instanceId"},       {kNameRole, "name"},
+          {kVersionRole, "version"},     {kDirectoryRole, "directory"},
+          {kCreatedAtRole, "createdAt"}, {kLaunchableRole, "launchable"}};
 }
 bool InstanceModel::Valid(const domain::InstanceSummary& entry) const {
   if (entry.id.empty() || entry.id.size() > 128 ||
@@ -62,6 +62,7 @@ bool InstanceModel::ReplaceEntries(
   }
   const bool changed_count = entries.size() != entries_.size();
   beginResetModel();
+  launchable_.clear();
   entries_ = std::move(entries);
   rows_ = std::move(rows);
   endResetModel();
@@ -119,5 +120,18 @@ std::optional<domain::InstanceSummary> InstanceModel::Find(
   const auto it = rows_.constFind(id);
   return it == rows_.cend() ? std::nullopt
                             : std::optional(entries_[it.value()]);
+}
+void InstanceModel::SetLaunchable(const QString& id, bool ready) {
+  Q_ASSERT(QThread::currentThread() == thread());
+  if (!rows_.contains(id) || launchable_.contains(id) == ready) return;
+  if (ready)
+    launchable_.insert(id);
+  else
+    launchable_.remove(id);
+  const auto row = index(rows_.value(id));
+  emit dataChanged(row, row, {kLaunchableRole});
+}
+bool InstanceModel::IsLaunchable(const QString& id) const {
+  return rows_.contains(id) && launchable_.contains(id);
 }
 }  // namespace narcissus::qt

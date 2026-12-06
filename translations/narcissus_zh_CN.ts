@@ -22,6 +22,54 @@
             <source>Library</source>
             <translation>实例库</translation>
         </message>
+        <message>
+            <source>Launch</source>
+            <translation>启动</translation>
+        </message>
+        <message>
+            <source>Logs</source>
+            <translation>日志</translation>
+        </message>
+        <message>
+            <source>Stop</source>
+            <translation>停止</translation>
+        </message>
+        <message>
+            <source>Starting</source>
+            <translation>启动中</translation>
+        </message>
+        <message>
+            <source>Running</source>
+            <translation>运行中</translation>
+        </message>
+        <message>
+            <source>Stopped</source>
+            <translation>已停止</translation>
+        </message>
+        <message>
+            <source>Exited</source>
+            <translation>已退出</translation>
+        </message>
+        <message>
+            <source>Crashed</source>
+            <translation>已崩溃</translation>
+        </message>
+        <message>
+            <source>Process connection lost</source>
+            <translation>进程连接已断开</translation>
+        </message>
+        <message>
+            <source>Could not start Minecraft</source>
+            <translation>无法启动 Minecraft</translation>
+        </message>
+        <message>
+            <source>Game output</source>
+            <translation>游戏输出</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>关闭</translation>
+        </message>
     </context>
     <context>
         <name>LibraryPage</name>
@@ -32,6 +80,30 @@
         <message>
             <source>No instances</source>
             <translation>没有实例</translation>
+        </message>
+        <message>
+            <source>Recover</source>
+            <translation>恢复</translation>
+        </message>
+        <message>
+            <source>Create version</source>
+            <translation>创建版本</translation>
+        </message>
+        <message>
+            <source>Rename</source>
+            <translation>重命名</translation>
+        </message>
+        <message>
+            <source>Instance name</source>
+            <translation>实例名称</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <source>Save</source>
+            <translation>保存</translation>
         </message>
     </context>
     <context>
@@ -516,6 +588,136 @@
         <message>
             <source>Close</source>
             <translation>关闭</translation>
+        </message>
+    </context>
+    <context>
+        <name>CreateVersionDialog</name>
+        <message>
+            <source>Create version</source>
+            <translation>创建版本</translation>
+        </message>
+        <message>
+            <source>Search versions</source>
+            <translation>搜索版本</translation>
+        </message>
+        <message>
+            <source>Release</source>
+            <translation>正式版</translation>
+        </message>
+        <message>
+            <source>All</source>
+            <translation>全部</translation>
+        </message>
+        <message>
+            <source>Snapshot</source>
+            <translation>快照</translation>
+        </message>
+        <message>
+            <source>Old alpha</source>
+            <translation>早期 Alpha</translation>
+        </message>
+        <message>
+            <source>Old beta</source>
+            <translation>早期 Beta</translation>
+        </message>
+        <message>
+            <source>Version type</source>
+            <translation>版本类型</translation>
+        </message>
+        <message>
+            <source>Refresh</source>
+            <translation>刷新</translation>
+        </message>
+        <message>
+            <source>Name</source>
+            <translation>名称</translation>
+        </message>
+        <message>
+            <source>Instance name</source>
+            <translation>实例名称</translation>
+        </message>
+        <message>
+            <source>Offline player</source>
+            <translation>离线玩家</translation>
+        </message>
+        <message>
+            <source>Source</source>
+            <translation>下载源</translation>
+        </message>
+        <message>
+            <source>Automatic</source>
+            <translation>自动</translation>
+        </message>
+        <message>
+            <source>Official</source>
+            <translation>官方</translation>
+        </message>
+        <message>
+            <source>Mirror</source>
+            <translation>镜像</translation>
+        </message>
+        <message>
+            <source>Received</source>
+            <translation>已接收</translation>
+        </message>
+        <message>
+            <source>Paused</source>
+            <translation>已暂停</translation>
+        </message>
+        <message>
+            <source>Close</source>
+            <translation>关闭</translation>
+        </message>
+        <message>
+            <source>Pause</source>
+            <translation>暂停</translation>
+        </message>
+        <message>
+            <source>Cancel</source>
+            <translation>取消</translation>
+        </message>
+        <message>
+            <source>Retry</source>
+            <translation>重试</translation>
+        </message>
+        <message>
+            <source>Install</source>
+            <translation>安装</translation>
+        </message>
+        <message>
+            <source>Registering</source>
+            <translation>正在注册</translation>
+        </message>
+        <message>
+            <source>Finalizing</source>
+            <translation>正在保存结果</translation>
+        </message>
+    </context>
+    <context>
+        <name>narcissus::qt::MinecraftService</name>
+        <message>
+            <source>Read version catalogue</source>
+            <translation>读取版本目录</translation>
+        </message>
+        <message>
+            <source>Refresh Minecraft versions</source>
+            <translation>刷新 Minecraft 版本</translation>
+        </message>
+        <message>
+            <source>Install Minecraft %1</source>
+            <translation>安装 Minecraft %1</translation>
+        </message>
+        <message>
+            <source>Prepare Minecraft</source>
+            <translation>准备 Minecraft</translation>
+        </message>
+        <message>
+            <source>Rename instance</source>
+            <translation>重命名实例</translation>
+        </message>
+        <message>
+            <source>Recover installed instances</source>
+            <translation>恢复已安装实例</translation>
         </message>
     </context>
 </TS>

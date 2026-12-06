@@ -21,6 +21,7 @@ set(qml_files
   qml/style/Theme.qml
   qml/components/ActionButton.qml
   qml/components/PageHeading.qml
+  qml/components/CreateVersionDialog.qml
   qml/components/TitleBar.qml
   qml/components/WindowControlButton.qml
   qml/pages/HomePage.qml
@@ -41,6 +42,7 @@ qt_add_qml_module(narcissus
   QML_FILES ${qml_files})
 target_link_libraries(narcissus PRIVATE narcissus_qt narcissus_window narcissus_typography narcissus_warnings
   Qt6::Gui Qt6::Qml Qt6::Quick Qt6::QuickControls2 Qt6::QuickDialogs2 Qt6::Svg)
+add_dependencies(narcissus narcissus_game_host)
 set_target_properties(narcissus PROPERTIES
   RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
 
