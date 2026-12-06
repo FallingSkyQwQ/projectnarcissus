@@ -24,6 +24,7 @@
 #include <stdexcept>
 #include <thread>
 
+#include "qt/platform/helper_console.h"
 #include "qt/platform/shutdown_guard.h"
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -243,6 +244,7 @@ class Junction {
   bool Create(QString link, const QString& target) {
     link_ = std::move(link);
     QProcess process;
+    narcissus::qt::ConfigureConsoleOnlyHelper(process);
     process.start("cmd.exe",
                   {"/d", "/c", "mklink", "/J", QDir::toNativeSeparators(link_),
                    QDir::toNativeSeparators(target)});
@@ -445,6 +447,7 @@ void FoundationTests::WholeProcessShutdownIsBounded() {
   QFETCH(QString, mode);
   TestProfile temp;
   QProcess process;
+  narcissus::qt::ConfigureConsoleOnlyHelper(process);
   QElapsedTimer timer;
   timer.start();
   process.start(QCoreApplication::applicationFilePath(), {mode, temp.path()});
@@ -1126,6 +1129,7 @@ void FoundationTests::AnotherProcessCannotRecoverLiveTasks() {
   task.state = domain::TaskState::kRunning;
   QVERIFY(!Await(finished, repository.SaveTask(task)));
   QProcess child;
+  narcissus::qt::ConfigureConsoleOnlyHelper(child);
   child.start(QCoreApplication::applicationFilePath(),
               {"--profile-probe", path});
   QVERIFY(child.waitForFinished(10000));
@@ -1371,9 +1375,14 @@ void FoundationTests::SmokeOverridesProfileArguments() {
   file.close();
   const auto before = Bytes(path);
   QProcess process;
+  narcissus::qt::ConfigureConsoleOnlyHelper(process);
   auto env = QProcessEnvironment::systemEnvironment();
   env.insert("QT_QPA_PLATFORM", "offscreen");
   env.insert("QT_QUICK_BACKEND", "software");
+  env.insert("QSG_RHI_BACKEND", "software");
+  env.insert("QT_OPENGL", "software");
+  env.remove("NARCISSUS_ALLOW_DESKTOP_TESTS");
+  env.remove("NARCISSUS_ALLOW_LIVE_MINECRAFT_DESKTOP");
   process.setProcessEnvironment(env);
   process.start(QCoreApplication::applicationDirPath() + "/narcissus",
                 {"--smoke-test", "--data-dir", data, "--portable"});

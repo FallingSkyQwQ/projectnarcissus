@@ -15,8 +15,12 @@
 #include "app/translation_manager.h"
 #include "app/typography/brand_typography.h"
 #include "qt/application/application_facade.h"
+#include "qt/platform/desktop_test_policy.h"
 #include "qt/platform/shutdown_guard.h"
 int main(int argc, char* argv[]) {
+  if (narcissus::qt::HasTestArgument(argc, argv, "--smoke-test") &&
+      !narcissus::qt::PrepareGuiTest(argc, argv))
+    return 64;
   QGuiApplication application(argc, argv);
   narcissus::qt::ProcessShutdownGuard shutdown_guard;
   QCoreApplication::setOrganizationName("narcissus");

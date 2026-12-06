@@ -20,6 +20,7 @@
 #include <QSignalSpy>
 #include <QSizeF>
 #include <QSqlDatabase>
+#include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QThread>
@@ -27,6 +28,8 @@
 #include <cmath>
 #include <memory>
 #include <thread>
+
+#include "../minecraft/minecraft_fixture.h"
 
 #ifdef Q_OS_WIN
 #ifndef NOMINMAX
@@ -41,6 +44,7 @@
 #include "app/typography/brand_typography.h"
 #include "app/window/window_controller.h"
 #include "qt/application/application_facade.h"
+#include "qt/platform/desktop_test_policy.h"
 
 namespace narcissus::app {
 namespace {
@@ -69,17 +73,38 @@ struct MainFixture {
   WindowController* controller = nullptr;
   QString owner_lock;
   ~MainFixture() {
+    // The owned console-only fixture host exits shortly after its final IPC
+    // event. Wait for its log handle, not a native window or desktop action.
+    [[maybe_unused]] const QString game_log =
+        facade ? facade->minecraft()->game()->logFile() : QString();
     engine.reset();
     translations.reset();
     if (facade) facade->BeginShutdown();
     facade.reset();
     DrainDatabase(owner_lock);
+#ifdef Q_OS_WIN
+    QElapsedTimer timer;
+    timer.start();
+    while (!game_log.isEmpty() && QFileInfo::exists(game_log) &&
+           timer.elapsed() < 5000) {
+      const HANDLE file = CreateFileW(
+          reinterpret_cast<LPCWSTR>(game_log.utf16()), GENERIC_READ, 0, nullptr,
+          OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, nullptr);
+      if (file != INVALID_HANDLE_VALUE) {
+        CloseHandle(file);
+        break;
+      }
+      QCoreApplication::processEvents();
+      QThread::msleep(1);
+    }
+#endif
   }
-  bool Load() {
+  bool Load(qt::MinecraftIo io = {}) {
     const auto profile = qt::ResolveProfilePaths(directory.path(), false);
     if (profile.error) return false;
     owner_lock = profile.paths.database + ".lock";
     facade = std::make_unique<qt::ApplicationFacade>(profile.paths);
+    facade->minecraft()->SetFixtureIo(std::move(io));
     engine = std::make_unique<QQmlApplicationEngine>();
     translations =
         std::make_unique<TranslationManager>(engine.get(), facade->settings());
@@ -210,6 +235,7 @@ class WindowControllerTests : public QObject {
   void MaximizedAndFixedWindowsDoNotResize();
   void DetachedAndDestroyedObjectsAreSafe();
   void AccessiblePressHonorsEnabledAndVisible();
+  void MinecraftCatalogueInstallLaunchInteractions();
 #ifdef Q_OS_WIN
   void NativeStylesWithoutCustomIcon();
   void NativeAltF4AndSystemMenu();
@@ -241,6 +267,21 @@ class WindowControllerTests : public QObject {
 void WindowControllerTests::initTestCase() { QTest::failOnWarning(); }
 void WindowControllerTests::init() {
   QTest::failOnWarning();
+#ifdef Q_OS_WIN
+  const QByteArray function(QTest::currentTestFunction());
+  const bool native_case =
+      function.startsWith("Native") ||
+      function == "PopupCaptionAndResizeOcclusion" ||
+      function == "ModalResetDialogBlocksNativeChrome" ||
+      function == "PopupOpeningAndMovingCancelsNativePress" ||
+      function == "PopupModalToggleAndLifetimes" ||
+      function == "QmlCaptionRightClickFallback";
+  if (native_case && (QGuiApplication::platformName() != "windows" ||
+                      qgetenv("NARCISSUS_ALLOW_DESKTOP_TESTS") != "1"))
+    QSKIP(
+        "Native/interactive HWND fixture requires explicit desktop permission; "
+        "not covered by offscreen synthetic tests.");
+#endif
   main_ = std::make_unique<MainFixture>();
   QVERIFY(main_->Load());
   QTRY_VERIFY(main_->facade->ready());
@@ -251,6 +292,124 @@ void WindowControllerTests::cleanup() {
   QVERIFY(QSqlDatabase::connectionNames().isEmpty());
 }
 
+void WindowControllerTests::MinecraftCatalogueInstallLaunchInteractions() {
+  const QString java = QStandardPaths::findExecutable("java.exe");
+  QVERIFY(!java.isEmpty());
+  QTRY_VERIFY(!main_->facade->minecraft()->busy());
+  qt::JavaProbeResult probe;
+  bool probed = false;
+  auto connection =
+      connect(main_->facade->coordinator(), &qt::TaskCoordinator::taskFinished,
+              this, [&](const domain::TaskSummary& task) {
+                if (task.history_persisted) probed = true;
+              });
+  main_->facade->coordinator()->Submit(
+      "GUI fixture Java probe", [java, &probe](qt::TaskContext& context) {
+        probe = qt::JavaRuntimeManager::Probe(java, context);
+        return probe.error;
+      });
+  QTRY_VERIFY(probed);
+  disconnect(connection);
+  QVERIFY(!probe.error);
+  qt::minecraft_test::Fixture fixture(probe.runtime.major);
+  main_.reset();
+  main_ = std::make_unique<MainFixture>();
+  QVERIFY(main_->Load(fixture.http.io()));
+  QTRY_VERIFY(main_->facade->ready());
+  QTRY_VERIFY(!main_->facade->minecraft()->busy());
+  if (QGuiApplication::platformName() == "offscreen") {
+    // This interaction fixture needs a scroll-free logical viewport; small
+    // screen clipping/scroll layout is covered separately above.
+    main_->window->resize(1120, 760);
+    QTest::qWait(30);
+  }
+  const auto inside = [this](const char* name) {
+    auto* item = main_->Item(name);
+    return item &&
+           QRect(QPoint(), main_->window->size()).contains(main_->Center(name));
+  };
+  auto* settings = main_->facade->settings();
+  settings->setSoundEnabled(false);
+  QVERIFY(settings->completeFirstRun());
+  QTRY_VERIFY(inside("libraryNavigation"));
+  QTest::mouseClick(main_->window, Qt::LeftButton, Qt::NoModifier,
+                    main_->Center("libraryNavigation"));
+  QTest::qWait(50);
+  QTRY_VERIFY(inside("createMinecraftVersion"));
+  QTest::mouseClick(main_->window, Qt::LeftButton, Qt::NoModifier,
+                    main_->Center("createMinecraftVersion"));
+  QTRY_VERIFY(main_->controller->modalBlocked());
+  auto* search = main_->Item("catalogueSearch");
+  QVERIFY(search);
+  QTRY_VERIFY(search->hasActiveFocus());
+  QTRY_VERIFY(inside("refreshCatalogue"));
+  QTest::mouseClick(main_->window, Qt::LeftButton, Qt::NoModifier,
+                    main_->Center("refreshCatalogue"));
+  QTRY_COMPARE(main_->facade->minecraft()->catalogue()->count(), 1);
+  auto* list = main_->Item("versionCatalogueList");
+  QVERIFY(list);
+  QTest::qWait(100);
+  const auto point = list->mapToScene({list->width() / 2, 22}).toPoint();
+  QTest::mouseClick(main_->window, Qt::LeftButton, Qt::NoModifier, point);
+  auto* selection = main_->window->findChild<QObject*>("createVersionDialog");
+  QVERIFY(selection);
+  QCOMPARE(selection->property("selectedVersion").toString(),
+           QString("fixture"));
+  auto* name = main_->Item("newInstanceName");
+  QVERIFY(name);
+  name->setProperty("text", "GUI fixture");
+  auto* player = main_->Item("offlinePlayerName");
+  QVERIFY(player);
+  player->setProperty("text", "TestPlayer");
+  main_->facade->java()->scan(QUrl::fromLocalFile(java));
+  QTRY_VERIFY(!main_->facade->java()->busy());
+  main_->facade->java()->select(java);
+  QTRY_VERIFY(!main_->facade->java()->busy());
+  QVERIFY(main_->Item("installMinecraftVersion")->isEnabled());
+  QTRY_VERIFY(inside("installMinecraftVersion"));
+  QTest::mouseClick(main_->window, Qt::LeftButton, Qt::NoModifier,
+                    main_->Center("installMinecraftVersion"));
+  QTRY_VERIFY(main_->facade->minecraft()->busy());
+  QTRY_VERIFY_WITH_TIMEOUT(!main_->facade->minecraft()->busy(), 15000);
+  QVERIFY2(main_->facade->minecraft()->error().isEmpty(),
+           qPrintable(main_->facade->minecraft()->error()));
+  QCOMPARE(main_->facade->instances()->count(), 1);
+  QVERIFY(main_->facade->minecraft()->canLaunch());
+  auto* dialog = main_->window->findChild<QObject*>("createVersionDialog");
+  QVERIFY(dialog);
+  QMetaObject::invokeMethod(dialog, "close");
+  QTRY_VERIFY(!main_->controller->modalBlocked());
+  QTRY_VERIFY(inside("homeNavigation"));
+  QTest::mouseClick(main_->window, Qt::LeftButton, Qt::NoModifier,
+                    main_->Center("homeNavigation"));
+  QTest::qWait(50);
+  const auto visibility = main_->window->visibility();
+  QTRY_VERIFY(inside("launchMinecraft"));
+  QTest::mouseClick(main_->window, Qt::LeftButton, Qt::NoModifier,
+                    main_->Center("launchMinecraft"));
+  QTRY_VERIFY_WITH_TIMEOUT(main_->facade->minecraft()->game()->processId() > 0,
+                           10000);
+  QTRY_VERIFY(main_->window->property("effectsPaused").toBool());
+  QTRY_COMPARE_WITH_TIMEOUT(main_->facade->minecraft()->game()->state(),
+                            QString("exited"), 10000);
+  QTRY_COMPARE(main_->window->visibility(), visibility);
+  QVERIFY(!main_->window->property("effectsPaused").toBool());
+  QTRY_VERIFY(inside("openGameLog"));
+  QTest::mouseClick(main_->window, Qt::LeftButton, Qt::NoModifier,
+                    main_->Center("openGameLog"));
+  QTRY_VERIFY(main_->controller->modalBlocked());
+  auto* text = main_->Item("gameLogText");
+  QVERIFY(text);
+  QVERIFY(
+      text->property("text").toString().contains("OWNED_CLIENT_INITIALIZED"));
+  QVERIFY(
+      !text->property("text").toString().contains("fixture-sensitive-value"));
+  const auto image = main_->window->grabWindow();
+  QVERIFY(!image.isNull());
+  QVERIFY(image.save(
+      QString(NARCISSUS_WINDOW_REPORT_ROOT) + "/minecraft-gui-dpi" +
+      QString::number(qRound(main_->window->devicePixelRatio())) + ".png"));
+}
 void WindowControllerTests::ActualMainHasCompactChrome() {
   auto* window = main_->window;
   auto* bar = main_->Item("titleBar");
@@ -298,8 +457,16 @@ void WindowControllerTests::SmallScreenSizes() {
   QVERIFY(initial.height() <= area.height());
   QVERIFY(minimum.width() <= area.width());
   QVERIFY(minimum.height() <= area.height());
+  const bool headless = QGuiApplication::platformName() == "offscreen";
+  if (headless) {
+    // Offscreen has no window manager to propagate size hints to. Set the
+    // fixture's constraints before recreating its synthetic surface instead.
+    main_->window->hide();
+    main_->window->destroy();
+  }
   main_->window->setMinimumSize(minimum);
   main_->window->resize(initial.expandedTo(minimum));
+  if (headless) main_->window->show();
   QTest::qWait(30);
   auto* scroll = main_->Item("contentScroll");
   QVERIFY(scroll);
@@ -471,13 +638,16 @@ void WindowControllerTests::TitleDoubleClickAndCloseShortcut() {
   main_->controller->toggleMaximize();
   QTRY_VERIFY(!main_->controller->maximized());
 #ifdef Q_OS_WIN
-  // Send only to this application's HWND; no desktop keyboard automation.
-  PostMessageW(Handle(main_->window), WM_SYSCOMMAND, SC_CLOSE, 0);
-  QTRY_VERIFY(!main_->window->isVisible());
-#else
-  main_->controller->close();
-  QTRY_VERIFY(!main_->window->isVisible());
+  if (QGuiApplication::platformName() == "windows") {
+    // Send only to this application's HWND; no desktop keyboard automation.
+    PostMessageW(Handle(main_->window), WM_SYSCOMMAND, SC_CLOSE, 0);
+  } else
 #endif
+  {
+    // Headless close action, not evidence of native Alt+F4 handling.
+    main_->controller->close();
+  }
+  QTRY_VERIFY(!main_->window->isVisible());
 }
 void WindowControllerTests::AccessiblePressHonorsEnabledAndVisible() {
   QQuickItem* button = main_->Item("maximizeWindow");
@@ -567,6 +737,9 @@ void WindowControllerTests::LogicalResizeEdges_data() {
 void WindowControllerTests::LogicalResizeEdges() {
   QFETCH(QPointF, point);
   QFETCH(int, expected);
+  // The offscreen virtual screen can be smaller than a physical desktop,
+  // especially at 200% DPI; use the window's actual logical midpoint.
+  if (point.x() == 400) point.setX(main_->window->width() / 2.0);
   if (point.x() < 0) point.setX(main_->window->width() + point.x());
   if (point.y() < 0) point.setY(main_->window->height() + point.y());
   QCOMPARE(main_->controller->resizeEdges(point.x(), point.y()), expected);
@@ -1101,6 +1274,10 @@ void WindowControllerTests::NativeFilterDestructionAndReattachment() {
 }  // namespace narcissus::app
 
 int main(int argc, char* argv[]) {
+  if (!narcissus::qt::PrepareGuiTest(argc, argv)) return 64;
+  if (qgetenv("QT_QPA_PLATFORM") == "offscreen" &&
+      qgetenv("QT_QPA_FONTDIR").isEmpty())
+    qputenv("QT_QPA_FONTDIR", NARCISSUS_FONT_ASSET_ROOT);
   QGuiApplication application(argc, argv);
   QGuiApplication::setQuitOnLastWindowClosed(false);
   QCoreApplication::setOrganizationName("narcissus-window-tests");

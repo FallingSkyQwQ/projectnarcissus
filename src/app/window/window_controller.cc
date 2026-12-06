@@ -405,6 +405,9 @@ void WindowController::CancelNativePress() {
 void WindowController::AttachSurface() {
   if (!window_ || !window_->handle()) return;
 #ifdef Q_OS_WIN
+  // Offscreen QPA IDs are not HWNDs. Never pass a synthetic ID to Win32.
+  // The normally launched Windows application retains its native frame.
+  if (QGuiApplication::platformName() != "windows") return;
   native_id_ = static_cast<quintptr>(window_->winId());
 #endif
   ApplyNativeFrame();

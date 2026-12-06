@@ -28,11 +28,14 @@ jobs:
           -DCMAKE_PREFIX_PATH="$env:QT_ROOT_DIR"
           -DCMAKE_CXX_COMPILER=g++
           -DCMAKE_C_COMPILER=gcc
+          -DNARCISSUS_NATIVE_GUI_TESTS=OFF
+          -DNARCISSUS_LIVE_TESTS=OFF
+          -DNARCISSUS_LIVE_MINECRAFT_DESKTOP_TESTS=OFF
       - name: Build
         run: cmake --build --preset debug --parallel 2
       - name: Check QML
         run: cmake --build --preset debug --target narcissus_qmllint_strict
-      - name: Test
+      - name: Test (offscreen/software; no desktop interaction)
         run: ctest --preset debug
       - name: Stage runtime
         run: cmake --install build/debug --prefix build/staged

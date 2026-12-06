@@ -38,6 +38,7 @@
 
 #include "qt/application/application_facade.h"
 #include "qt/java/java_runtime.h"
+#include "qt/platform/helper_console.h"
 #include "qt/storage/atomic_publish.h"
 namespace narcissus::qt {
 namespace {
@@ -628,6 +629,7 @@ void RuntimeServicesTests::restartCrashes() {
       HttpFixture::Reply(socket, body);
   };
   QProcess child;
+  narcissus::qt::ConfigureConsoleOnlyHelper(child);
   child.start(QCoreApplication::applicationFilePath(),
               {"--crash-download", temp.path(), server.url().toString(),
                QString::number(checkpoint)});
@@ -1253,6 +1255,7 @@ void RuntimeServicesTests::hardlinkedPartial() {
   const QString part = spec.destination + ".narcissus.part",
                 outside = temp.filePath("outside");
   QProcess process;
+  narcissus::qt::ConfigureConsoleOnlyHelper(process);
   process.start("cmd.exe",
                 {"/c", "mklink", "/H", QDir::toNativeSeparators(outside),
                  QDir::toNativeSeparators(part)});
@@ -1502,6 +1505,7 @@ void RuntimeServicesTests::junctions() {
   QVERIFY(QDir().mkdir(outside));
   QVERIFY(Write(outside + "/marker", "untouched"));
   QProcess process;
+  narcissus::qt::ConfigureConsoleOnlyHelper(process);
   process.start("cmd.exe",
                 {"/c", "mklink", "/J", QDir::toNativeSeparators(junction),
                  QDir::toNativeSeparators(outside)});

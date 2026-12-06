@@ -21,6 +21,7 @@
 #include <QTimer>
 
 #include "qt/diagnostics/error.h"
+#include "qt/platform/helper_console.h"
 #include "qt/storage/profile_paths.h"
 namespace narcissus::qt {
 namespace {
@@ -113,6 +114,7 @@ JavaProbeResult JavaRuntimeManager::Probe(const QString& input,
         MakeError("java.path", "Java executable is unavailable or unsafe."));
   if (auto error = context.Checkpoint()) return fail(error);
   QProcess process;
+  narcissus::qt::ConfigureConsoleOnlyHelper(process);
   auto environment = QProcessEnvironment::systemEnvironment();
   for (const auto& name :
        {"JAVA_TOOL_OPTIONS", "_JAVA_OPTIONS", "JDK_JAVA_OPTIONS", "CLASSPATH"})
