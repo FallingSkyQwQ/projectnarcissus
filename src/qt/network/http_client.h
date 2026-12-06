@@ -14,8 +14,13 @@ struct HttpPolicy {
   int idle_timeout_ms = 10000;
   int max_redirects = 8;
 };
+struct NetworkAggregate {
+  std::mutex mutex;
+  qint64 received = 0;
+};
 struct NetworkCounter {
   qint64 received = 0;
+  std::shared_ptr<NetworkAggregate> aggregate;
   void Add(qint64 bytes, TaskContext& context);
 };
 struct HttpHeaders {

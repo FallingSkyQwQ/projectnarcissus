@@ -57,12 +57,13 @@ QJsonValue Sanitize(const QJsonValue& value, int depth, int& budget) {
 }
 }  // namespace
 
-QString RedactText(QString text) {
+namespace {
+QString RedactTextPolicy(QString text, bool decode_percent) {
   // Reject rather than truncate unbounded input before redaction (truncation
   // could otherwise expose a prefix of a credential).
   if (text.size() > 65536) return "[redacted: oversized]";
   // Decode percent-escaped credential forms, including URL query values.
-  for (int i = 0; i < 3 && text.contains('%'); ++i) {
+  for (int i = 0; decode_percent && i < 3 && text.contains('%'); ++i) {
     text = QUrl::fromPercentEncoding(text.toUtf8());
   }
   // Quoted JSON embedded in diagnostic strings may be escaped once or twice.
@@ -95,6 +96,13 @@ QString RedactText(QString text) {
   }
   text.replace(jwt, "[redacted]");
   return text.left(4096);
+}
+}  // namespace
+QString RedactText(QString text) {
+  return RedactTextPolicy(std::move(text), true);
+}
+QString RedactCanonicalText(QString text) {
+  return RedactTextPolicy(std::move(text), false);
 }
 QJsonValue RedactJson(const QJsonValue& value) {
   int budget = 128;

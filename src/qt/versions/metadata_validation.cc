@@ -105,6 +105,12 @@ bool Identifier(const QString& text) {
   return SingleLineText(text, 128) && pattern.match(text).hasMatch() &&
          SafeMetadataPath(text);
 }
+bool VersionIdentifier(const QString& text) {
+  static const QRegularExpression pattern(
+      R"(\A[A-Za-z0-9_][A-Za-z0-9_. -]{0,127}\z)");
+  return SingleLineText(text, 128) && text == text.trimmed() &&
+         pattern.match(text).hasMatch() && SafeMetadataPath(text);
+}
 bool Sha1(const QByteArray& hash) {
   if (hash.size() != 40) return false;
   for (const char c : hash)

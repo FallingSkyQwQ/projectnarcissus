@@ -234,13 +234,13 @@ VersionResult<VersionData> ReadVersion(const QJsonObject& object, bool partial,
                                        const MetadataLimits& limits) {
   VersionData data;
   if (!object.value("id").isString() ||
-      !Identifier(object.value("id").toString()))
+      !VersionIdentifier(object.value("id").toString()))
     return {{}, Error("versions.identity")};
   data.id = object.value("id").toString();
   data.client_id = data.id;
   if (object.contains("inheritsFrom") &&
       (!object.value("inheritsFrom").isString() ||
-       !Identifier(object.value("inheritsFrom").toString())))
+       !VersionIdentifier(object.value("inheritsFrom").toString())))
     return {{}, Error("versions.inheritance")};
   if (object.contains("type") || !partial) {
     if (!object.value("type").isString() ||
@@ -472,7 +472,7 @@ VersionResult<VersionCatalogue> MetadataParser::ParseCatalogue(
     version.sha1 = entry.value("sha1").toString().toLatin1().toLower();
     version.time = Date(entry.value("time"));
     version.release_time = Date(entry.value("releaseTime"));
-    if (!entry.value("id").isString() || !Identifier(version.id) ||
+    if (!entry.value("id").isString() || !VersionIdentifier(version.id) ||
         !VersionType(version.type) || !entry.value("url").isString() ||
         !DownloadUrl(entry.value("url").toString(), &version.url) ||
         !Sha1(version.sha1) || !version.time.isValid() ||
@@ -494,7 +494,7 @@ VersionResult<VerifiedVersionJson> MetadataParser::ParseVerifiedVersion(
     const QByteArray& expected_sha1, MetadataLimits limits) {
   if (!ValidLimits(limits) || bytes.size() > limits.max_json_bytes)
     return {{}, Error("versions.bounds")};
-  if (!Identifier(expected_id) || !Sha1(expected_sha1) ||
+  if (!VersionIdentifier(expected_id) || !Sha1(expected_sha1) ||
       QCryptographicHash::hash(bytes, QCryptographicHash::Sha1).toHex() !=
           expected_sha1.toLower())
     return {{}, Error("versions.checksum")};
@@ -513,7 +513,7 @@ VersionResult<VerifiedVersionJson> MetadataParser::ParseVerifiedVersion(
 VersionResult<VersionMetadata> MetadataParser::Resolve(
     const QString& id, const QMap<QString, VerifiedVersionJson>& documents,
     MetadataLimits limits) {
-  if (!ValidLimits(limits) || !Identifier(id) ||
+  if (!ValidLimits(limits) || !VersionIdentifier(id) ||
       documents.size() > limits.max_catalogue_entries)
     return {{}, Error("versions.bounds")};
   QList<const VerifiedVersionJson*> chain;

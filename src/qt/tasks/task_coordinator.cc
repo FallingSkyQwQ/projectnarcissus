@@ -13,16 +13,26 @@ namespace narcissus::qt {
 struct TaskControl {
   std::shared_ptr<void> owner_lease;
   std::atomic<bool> canceled{false};
+  std::atomic<bool> paused{false};
+  std::atomic<bool> installation_committed{false};
   std::mutex mutex;
   std::chrono::steady_clock::time_point deadline;
   qint64 completed = 0;
   qint64 total = -1;
 };
+namespace {
+void RequestShutdownCancellation(const std::shared_ptr<TaskControl>& control) {
+  std::lock_guard lock(control->mutex);
+  if (!control->installation_committed.load(std::memory_order_acquire))
+    control->canceled.store(true, std::memory_order_release);
+}
+}  // namespace
 CancellationToken::CancellationToken(std::shared_ptr<TaskControl> control)
     : control_(std::move(control)) {}
 bool CancellationToken::IsCancellationRequested() const {
-  return control_->canceled.load(std::memory_order_acquire) ||
-         std::chrono::steady_clock::now() >= control_->deadline;
+  return !control_->installation_committed.load(std::memory_order_acquire) &&
+         (control_->canceled.load(std::memory_order_acquire) ||
+          std::chrono::steady_clock::now() >= control_->deadline);
 }
 TaskContext::TaskContext(std::shared_ptr<TaskControl> control)
     : control_(std::move(control)) {}
@@ -30,13 +40,24 @@ CancellationToken TaskContext::cancellation() const {
   return CancellationToken(control_);
 }
 bool TaskContext::DeadlineExceeded() const {
-  return std::chrono::steady_clock::now() >= control_->deadline;
+  return !control_->installation_committed.load(std::memory_order_acquire) &&
+         std::chrono::steady_clock::now() >= control_->deadline;
 }
 domain::Error TaskContext::Checkpoint() const {
+  if (control_->installation_committed.load(std::memory_order_acquire))
+    return {};
   if (control_->canceled.load(std::memory_order_acquire))
     return MakeError("task.canceled", "The task was canceled.");
+  if (control_->paused.load(std::memory_order_acquire))
+    return MakeError("task.paused", "The task is paused. Resume to continue.");
   if (DeadlineExceeded())
     return MakeError("task.deadline", "The task exceeded its deadline.");
+  return {};
+}
+domain::Error TaskContext::CommitInstallation() {
+  std::lock_guard lock(control_->mutex);
+  if (auto error = Checkpoint()) return error;
+  control_->installation_committed.store(true, std::memory_order_release);
   return {};
 }
 bool TaskContext::ReportProgress(qint64 completed, qint64 total) {
@@ -64,7 +85,8 @@ void TaskCoordinator::BeginShutdown() {
   closing_ = true;
   ready_ = false;
   for (auto& active : active_)
-    active.control->canceled.store(true, std::memory_order_release);
+    if (!active.awaiting_finalization)
+      RequestShutdownCancellation(active.control);
 }
 bool TaskCoordinator::shutdownReady() const {
   if (!closing_ || !pending_.isEmpty()) return false;
@@ -99,6 +121,7 @@ QString TaskCoordinator::Submit(QString title, Job job, TaskOptions options) {
   active.control->deadline = std::chrono::steady_clock::now() +
                              std::chrono::milliseconds(options.max_runtime_ms);
   active.job = std::move(job);
+  active.finalize_on_owner = options.finalize_on_owner;
   const QString request = repository_->SaveTask(active.task, true);
   active_.insert(id, std::move(active));
   pending_.insert(request, {id, Phase::kCreate});
@@ -107,10 +130,25 @@ QString TaskCoordinator::Submit(QString title, Job job, TaskOptions options) {
 bool TaskCoordinator::Cancel(const QString& task_id) {
   Q_ASSERT(QThread::currentThread() == thread());
   const auto it = active_.find(task_id);
-  if (it == active_.end() || it->terminal) return false;
-  // Cancellation and terminal finalization serialize on the owner thread:
-  // cancellation accepted before Complete always beats a late success result.
+  if (it == active_.end() || it->terminal || it->awaiting_finalization)
+    return false;
+  std::lock_guard lock(it->control->mutex);
+  if (it->control->installation_committed.load(std::memory_order_acquire))
+    return false;
+  // Ordinary jobs preserve cancellation-before-Complete semantics. Only an
+  // explicitly fenced Minecraft installation rejects a late interruption.
   it->control->canceled.store(true, std::memory_order_release);
+  return true;
+}
+bool TaskCoordinator::Pause(const QString& id) {
+  Q_ASSERT(QThread::currentThread() == thread());
+  auto it = active_.find(id);
+  if (it == active_.end() || it->terminal || it->awaiting_finalization)
+    return false;
+  std::lock_guard lock(it->control->mutex);
+  if (it->control->installation_committed.load(std::memory_order_acquire))
+    return false;
+  it->control->paused.store(true, std::memory_order_release);
   return true;
 }
 void TaskCoordinator::Acknowledge(const QString& request_id,
@@ -197,8 +235,8 @@ void TaskCoordinator::Run(const QString& id) {
           });
   auto control = it->control;
   auto job = std::move(it->job);
-  auto lifetime = TrackProcessWorker(
-      [control] { control->canceled.store(true, std::memory_order_release); });
+  auto lifetime =
+      TrackProcessWorker([control] { RequestShutdownCancellation(control); });
   if (!lifetime) {
     watcher->deleteLater();
     control->canceled.store(true);
@@ -241,6 +279,15 @@ void TaskCoordinator::SampleProgress() {
   // No disk writes; emit outside the iteration to tolerate reentrant slots.
   for (const auto& task : updates) emit taskChanged(task);
 }
+bool TaskCoordinator::Finalize(const QString& id, domain::Error error) {
+  Q_ASSERT(QThread::currentThread() == thread());
+  auto it = active_.find(id);
+  if (it == active_.end() || !it->awaiting_finalization) return false;
+  it->awaiting_finalization = false;
+  it->finalize_on_owner = false;
+  Complete(id, std::move(error));
+  return true;
+}
 void TaskCoordinator::Complete(const QString& id, domain::Error error) {
   auto it = active_.find(id);
   if (it == active_.end() || it->terminal) return;
@@ -249,12 +296,31 @@ void TaskCoordinator::Complete(const QString& id, domain::Error error) {
     it->task.completed = it->control->completed;
     it->task.total = it->control->total;
   }
+  const bool installation_committed =
+      it->control->installation_committed.load(std::memory_order_acquire);
+  if (installation_committed) it->finalization_committed = true;
+  if (!error && !installation_committed && it->control->paused.load())
+    error = MakeError("task.paused", "The task is paused. Resume to continue.");
+  if (!error && it->finalize_on_owner &&
+      (installation_committed ||
+       (!it->control->canceled.load() && !closing_ &&
+        std::chrono::steady_clock::now() < it->control->deadline))) {
+    it->awaiting_finalization = true;
+    it->finalization_committed = true;
+    it->task.finalizing = true;
+    const auto snapshot = it->task;
+    emit taskChanged(snapshot);
+    emit jobReady(id);
+    return;
+  }
   auto terminal = it->task;
-  if (it->control->canceled.load(std::memory_order_acquire)) {
+  if (!installation_committed &&
+      it->control->canceled.load(std::memory_order_acquire)) {
     terminal.state = domain::TaskState::kCanceled;
     terminal.error = {};
   } else {
-    if (std::chrono::steady_clock::now() >= it->control->deadline)
+    if (!it->finalization_committed &&
+        std::chrono::steady_clock::now() >= it->control->deadline)
       error = MakeError("task.deadline", "The task exceeded its deadline.");
     terminal.state =
         error ? domain::TaskState::kFailed : domain::TaskState::kSucceeded;

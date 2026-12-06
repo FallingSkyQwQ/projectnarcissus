@@ -17,6 +17,9 @@ bool Text(const QString& text, int maximum = 16384, bool empty = false);
 bool SingleLineText(const QString& text, int maximum = 16384,
                     bool empty = false);
 bool Identifier(const QString& text);
+// Official historical version IDs include embedded ASCII spaces. Other IDs
+// (assets/logging/Maven/rules) intentionally keep the stricter policy.
+bool VersionIdentifier(const QString& text);
 bool Sha1(const QByteArray& hash);
 bool DownloadUrl(const QString& text, QUrl* url);
 bool Integer(const QJsonValue& value, qint64 maximum, qint64* output);

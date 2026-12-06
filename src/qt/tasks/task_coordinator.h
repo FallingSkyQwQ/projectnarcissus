@@ -33,12 +33,19 @@ class TaskContext {
   // Cumulative measured counters. Returns false for invalid/regressive values
   // or cancellation. No signal, model access or disk write from this method.
   bool ReportProgress(qint64 completed, qint64 total = -1);
+  // Minecraft's irreversible publication boundary, not a general late-cancel
+  // override. Linearizes against Cancel/Pause/shutdown before AtomicPublish.
+  // After success interruption is rejected; owner-finalized installation jobs
+  // must still reach jobReady and the SQL/terminal acknowledgment gate.
+  domain::Error CommitInstallation();
 
  private:
   std::shared_ptr<TaskControl> control_;
 };
 struct TaskOptions {
   int max_runtime_ms = 5 * 60 * 1000;
+  // Owner-thread post-job SQL acknowledgment before terminal success.
+  bool finalize_on_owner = false;
 };
 class TaskCoordinator : public QObject {
   Q_OBJECT
@@ -56,10 +63,15 @@ class TaskCoordinator : public QObject {
   // only after durable queued/running records are acknowledged.
   QString Submit(QString title, Job job, TaskOptions options = {});
   bool Cancel(const QString& task_id);
+  // Ends the current bounded attempt at its next checkpoint. Resuming submits
+  // a new attempt using the retained owned download checkpoints.
+  bool Pause(const QString& task_id);
+  bool Finalize(const QString& task_id, domain::Error error = {});
   bool RetryPersistence(const QString& task_id);
   void BeginShutdown();
   bool shutdownReady() const;
  signals:
+  void jobReady(QString task_id);
   void taskChanged(narcissus::domain::TaskSummary task);
   // Acknowledged terminal result, or explicit persistence failure. A failed
   // write retains its candidate; a successful retry emits the confirmed result.
@@ -74,6 +86,9 @@ class TaskCoordinator : public QObject {
     Job job;
     std::optional<domain::TaskSummary> terminal;
     bool persistence_in_flight = false;
+    bool finalize_on_owner = false;
+    bool awaiting_finalization = false;
+    bool finalization_committed = false;
   };
   enum class Phase { kCreate, kRunning, kTerminal };
   struct Pending {

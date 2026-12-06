@@ -43,7 +43,15 @@ bool RedirectHasSecrets(const QUrl& url) {
 void NetworkCounter::Add(qint64 bytes, TaskContext& context) {
   if (bytes > 0 && received <= std::numeric_limits<qint64>::max() - bytes) {
     received += bytes;
-    context.ReportProgress(received, -1);
+    if (aggregate) {
+      std::lock_guard lock(aggregate->mutex);
+      if (aggregate->received <= std::numeric_limits<qint64>::max() - bytes) {
+        aggregate->received += bytes;
+        context.ReportProgress(aggregate->received, -1);
+      }
+    } else {
+      context.ReportProgress(received, -1);
+    }
   }
 }
 HttpClient::HttpClient(HttpPolicy policy) : policy_(policy) {}
